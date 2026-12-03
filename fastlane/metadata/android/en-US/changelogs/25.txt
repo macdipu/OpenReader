@@ -1,0 +1,5 @@
+What's new in 1.0.25
+• Extract text from scanned PDFs: choose this page, the whole document or a page range. Text you read is kept, so a scan is not read again
+• The "page is a picture" banner can be dismissed, and Extract text is always in the reader's menu
+• Opening a file from another app no longer keeps a copy by default. Choose Keep, or tick "Don't ask again"
+• Updated to the new Material design library
