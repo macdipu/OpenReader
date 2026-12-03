@@ -48,6 +48,33 @@ subprojects {
         }
     }
 }
+// With android.builtInKotlin=false, plugins apply KGP themselves; under AGP 9
+// the Kotlin jvmTarget then defaults to the running JDK (e.g. 25) while Java
+// compiles at its own target (17 for most, 1.8 for older plugins), failing
+// "Inconsistent JVM Target Compatibility". Make each Kotlin compile task use
+// the target of its sibling Java task. Reflective since KGP classes are not
+// on this script's classpath.
+subprojects {
+    tasks.configureEach {
+        if (javaClass.name.contains("KotlinCompile") && name.endsWith("Kotlin")) {
+            val javaTaskName = name.removeSuffix("Kotlin") + "JavaWithJavac"
+            val opts = javaClass.methods.first { it.name == "getCompilerOptions" }.invoke(this)
+            val prop = opts.javaClass.methods.first { it.name == "getJvmTarget" }.invoke(opts)
+            val cls = Class.forName(
+                "org.jetbrains.kotlin.gradle.dsl.JvmTarget", true, opts.javaClass.classLoader,
+            )
+            val from = cls.getMethod("fromTarget", String::class.java)
+            @Suppress("UNCHECKED_CAST")
+            (prop as Property<Any>).set(
+                provider {
+                    val jt = project.tasks.named(javaTaskName, JavaCompile::class.java).get()
+                    val t = jt.targetCompatibility.let { if (it == "8") "1.8" else it }
+                    from.invoke(null, t)
+                },
+            )
+        }
+    }
+}
 subprojects {
     project.evaluationDependsOn(":app")
 }
