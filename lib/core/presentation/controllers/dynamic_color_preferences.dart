@@ -1,5 +1,5 @@
 import 'package:dynamic_color/dynamic_color.dart' show DynamicColorPlugin;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 
 import '../../data/repositories/app_settings_repository_impl.dart';

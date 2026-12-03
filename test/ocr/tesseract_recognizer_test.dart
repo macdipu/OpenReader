@@ -32,13 +32,18 @@ void main() {
 
     test('empty output is no text; an unknown language keeps its code', () {
       expect(ocrResultFromTesseractTsv('').isEmpty, isTrue);
-      expect(ocrResultFromTesseractTsv('', language: 'xyz').detectedLanguage, 'xyz');
+      expect(
+        ocrResultFromTesseractTsv('', language: 'xyz').detectedLanguage,
+        'xyz',
+      );
       expect(ocrResultFromTesseractTsv('').detectedLanguage, isNull);
     });
 
     test('--list-langs output gives the installed languages', () {
       expect(
-        parseTesseractLanguages('List of available languages (3):\neng\nosd\nben\n'),
+        parseTesseractLanguages(
+          'List of available languages (3):\neng\nosd\nben\n',
+        ),
         ['eng', 'ben'],
       );
       expect(parseTesseractLanguages('Error opening data file'), isEmpty);
@@ -60,14 +65,42 @@ void main() {
   });
 
   group('TesseractTextRecognizer', () {
-    OcrInput input({List<String> hints = const []}) =>
-        OcrInput(png: Uint8List.fromList([1, 2, 3]), width: 800, height: 600, languageHints: hints);
+    OcrInput input({List<String> hints = const []}) => OcrInput(
+      png: Uint8List.fromList([1, 2, 3]),
+      width: 800,
+      height: 600,
+      languageHints: hints,
+    );
 
     test('is available only with the program and at least one language', () {
-      expect(TesseractTextRecognizer(languages: const ['eng'], available: true).isAvailable, isTrue);
-      expect(TesseractTextRecognizer(languages: const [], available: true).isAvailable, isFalse);
-      expect(TesseractTextRecognizer(languages: const ['eng'], available: false).isAvailable, isFalse);
-      expect(TesseractTextRecognizer(languages: const ['eng'], available: true).supportsAutoDetect, isFalse);
+      expect(
+        TesseractTextRecognizer(
+          languages: const ['eng'],
+          available: true,
+        ).isAvailable,
+        isTrue,
+      );
+      expect(
+        TesseractTextRecognizer(
+          languages: const [],
+          available: true,
+        ).isAvailable,
+        isFalse,
+      );
+      expect(
+        TesseractTextRecognizer(
+          languages: const ['eng'],
+          available: false,
+        ).isAvailable,
+        isFalse,
+      );
+      expect(
+        TesseractTextRecognizer(
+          languages: const ['eng'],
+          available: true,
+        ).supportsAutoDetect,
+        isFalse,
+      );
     });
 
     test('runs the program on a temporary copy of the page, reads TSV, and deletes the copy', () async {
@@ -85,10 +118,21 @@ void main() {
       );
       final result = await recognizer.recognize(input(hints: ['bn']));
 
-      expect(arguments.sublist(1), ['stdout', '-l', 'ben', '--psm', '3', 'tsv']);
+      expect(arguments.sublist(1), [
+        'stdout',
+        '-l',
+        'ben',
+        '--psm',
+        '3',
+        'tsv',
+      ]);
       expect(result.text, 'Hello world\nSecond');
       expect(result.detectedLanguage, 'bn');
-      expect(File(imageCopy!).existsSync(), isFalse, reason: 'the page image must not be left behind');
+      expect(
+        File(imageCopy!).existsSync(),
+        isFalse,
+        reason: 'the page image must not be left behind',
+      );
     });
 
     test('a failing program throws, and still deletes the copy', () async {
@@ -101,7 +145,10 @@ void main() {
           return ProcessResult(0, 1, '', 'Error opening data file');
         },
       );
-      await expectLater(recognizer.recognize(input()), throwsA(isA<ProcessException>()));
+      await expectLater(
+        recognizer.recognize(input()),
+        throwsA(isA<ProcessException>()),
+      );
       expect(File(imageCopy!).existsSync(), isFalse);
     });
   });

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/presentation/utils/platform_info.dart';
 import 'sections/about_section.dart';

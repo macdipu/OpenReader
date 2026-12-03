@@ -5,13 +5,15 @@ publish_to: 'none'
 version: 1.0.24+24
 
 environment:
-  sdk: '>=3.2.3 <4.0.0'
+  sdk: '>=3.13.0 <4.0.0'
 
 dependencies:
   flutter:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  # The Material widgets (package:flutter/material.dart is deprecated since Flutter 3.47).
+  material_ui: ^1.11.1
 
   # State Management
   get: ^4.7.3
@@ -45,7 +47,7 @@ dependencies:
   # kit's example app. The package has its own repository and is published on
   # pub.dev. To work on both at once, use a pubspec_overrides.yaml with
   # `path: ../universal_document_viewer`.
-  universal_document_viewer: ^0.4.0
+  universal_document_viewer: ^0.5.0
   # On-device OCR for scanned PDF pages (CR-READER-SELECT-OCR SO-14), Android
   # only for now. The Latin model is bundled: no network, no model download.
   google_mlkit_text_recognition: ^1.0.3

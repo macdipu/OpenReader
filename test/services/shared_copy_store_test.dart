@@ -14,8 +14,8 @@ import 'package:openreader/services/utilities/shared_copy_store.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-Future<T> success<T>(Future<Either<Failure, T>> result) async =>
-    (await result).fold((failure) => throw TestFailure(failure.message), (value) => value);
+Future<T> success<T>(Future<Either<Failure, T>> result) async => (await result)
+    .fold((failure) => throw TestFailure(failure.message), (value) => value);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -29,7 +29,8 @@ void main() {
 
   /// A copy of [size] bytes, indexed like a shared file.
   Future<String> copy(String name, {int size = 10}) async {
-    final file = File(p.join(incoming.path, name))..writeAsBytesSync(List.filled(size, 1));
+    final file = File(p.join(incoming.path, name))
+      ..writeAsBytesSync(List.filled(size, 1));
     await success(
       documents.indexDocument(
         DocumentModel(
@@ -49,19 +50,25 @@ void main() {
     return file.path;
   }
 
-  SharedCopyStore store({Duration later = const Duration(days: 8), int cap = 1000, Duration grace = const Duration(hours: 1)}) =>
-      SharedCopyStore(
-        documents: documents,
-        folder: () async => incoming,
-        now: () => DateTime.now().add(later),
-        capBytes: cap,
-        grace: grace,
-      );
+  SharedCopyStore store({
+    Duration later = const Duration(days: 8),
+    int cap = 1000,
+    Duration grace = const Duration(hours: 1),
+  }) => SharedCopyStore(
+    documents: documents,
+    folder: () async => incoming,
+    now: () => DateTime.now().add(later),
+    capBytes: cap,
+    grace: grace,
+  );
 
   setUp(() async {
     temporary = await Directory.systemTemp.createTemp('openreader-copies-');
     incoming = await Directory(p.join(temporary.path, 'incoming')).create();
-    database = AppDatabase(factory: databaseFactoryFfi, path: p.join(temporary.path, 'index.db'));
+    database = AppDatabase(
+      factory: databaseFactoryFfi,
+      path: p.join(temporary.path, 'index.db'),
+    );
     documents = DocumentRepositoryImpl(appDatabase: database);
     recents = RecentRepositoryImpl(appDatabase: database);
     favorites = FavoriteRepositoryImpl(appDatabase: database);
@@ -100,12 +107,15 @@ void main() {
     expect(exists(fresh), isTrue);
   });
 
-  test('a young unused copy is kept while the folder is under the age limit', () async {
-    final unused = await copy('unused.pdf');
-    final result = await store(later: const Duration(days: 2)).prune();
-    expect(result.removed, 0);
-    expect(exists(unused), isTrue);
-  });
+  test(
+    'a young unused copy is kept while the folder is under the age limit',
+    () async {
+      final unused = await copy('unused.pdf');
+      final result = await store(later: const Duration(days: 2)).prune();
+      expect(result.removed, 0);
+      expect(exists(unused), isTrue);
+    },
+  );
 
   test('over the cap: unused copies go first (oldest first), then Recents-only ones, never kept ones', () async {
     final unusedOld = await copy('a_unused_old.pdf', size: 400);
@@ -117,11 +127,18 @@ void main() {
 
     // 1600 bytes against a cap of 700. The copies are young (2 days), so only the cap removes
     // anything: the two unused ones first (800 bytes left, still over), then the Recents-only one.
-    final result = await store(later: const Duration(days: 2), cap: 700).prune();
+    final result = await store(
+      later: const Duration(days: 2),
+      cap: 700,
+    ).prune();
 
     expect(exists(unusedOld), isFalse);
     expect(exists(unusedNew), isFalse);
-    expect(exists(recentOld), isFalse, reason: 'still over the cap after the unused copies, so the Recents-only one goes');
+    expect(
+      exists(recentOld),
+      isFalse,
+      reason: 'still over the cap after the unused copies, so the Recents-only one goes',
+    );
     expect(exists(kept), isTrue);
     expect(result.remainingBytes, 400);
   });
@@ -139,7 +156,10 @@ void main() {
     await copy('two.pdf', size: 70);
     expect(await store().usedBytes(), 100);
 
-    final none = SharedCopyStore(documents: documents, folder: () async => null);
+    final none = SharedCopyStore(
+      documents: documents,
+      folder: () async => null,
+    );
     expect(await none.usedBytes(), 0);
     expect((await none.prune()).removed, 0);
   });

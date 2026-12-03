@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dartz/dartz.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:openreader/app/shell/app_shell_controller.dart';
@@ -26,10 +26,17 @@ import 'package:openreader/services/platform_integration/incoming_intent_service
 import 'package:openreader/services/utilities/folder_browser_service.dart';
 import 'package:openreader/services/utilities/storage_access_service.dart';
 
+import '../helpers/test_get_app.dart';
+
 /// Home and Browse (CR-OPENREADER-BROWSE: no storage scan; documents are
 /// found by browsing folders).
 
-DocumentModel doc(String name, {String folder = '/storage/emulated/0/Docs', int size = 100, int modified = 1}) {
+DocumentModel doc(
+  String name, {
+  String folder = '/storage/emulated/0/Docs',
+  int size = 100,
+  int modified = 1,
+}) {
   final extension = name.split('.').last;
   return DocumentModel(
     id: '$folder/$name',
@@ -56,7 +63,9 @@ class FixtureRecents implements RecentRepository {
   ResultFuture<List<RecentDocumentModel>> getRecents() async {
     await hold?.future;
     loads++;
-    return fail ? const Left(ServerFailure('Could not load history')) : Right(items);
+    return fail
+        ? const Left(ServerFailure('Could not load history'))
+        : Right(items);
   }
 
   @override
@@ -97,7 +106,8 @@ class FixtureAccess implements StorageAccessService {
   bool grantOnRequest = false;
   int requestCalls = 0;
   @override
-  Future<bool> hasAccess() async => await response.future || (requestCalls > 0 && grantOnRequest);
+  Future<bool> hasAccess() async =>
+      await response.future || (requestCalls > 0 && grantOnRequest);
   @override
   Future<bool> requestOrOpenSettings() async {
     requestCalls++;
@@ -109,7 +119,9 @@ class FixtureAccess implements StorageAccessService {
 }
 
 class FixtureBrowser implements FolderBrowserService {
-  List<BrowseRoot> rootList = const [BrowseRoot(name: 'Internal storage', path: '/storage/emulated/0')];
+  List<BrowseRoot> rootList = const [
+    BrowseRoot(name: 'Internal storage', path: '/storage/emulated/0'),
+  ];
   final listings = <String, FolderListing>{};
   List<DocumentModel> searchHits = [];
   Completer<void>? holdSearch;
@@ -117,7 +129,8 @@ class FixtureBrowser implements FolderBrowserService {
   @override
   Future<List<BrowseRoot>> roots() async => rootList;
   @override
-  Future<FolderListing> list(String path) async => listings[path] ?? const FolderListing();
+  Future<FolderListing> list(String path) async =>
+      listings[path] ?? const FolderListing();
   @override
   Stream<DocumentModel> search(String root, String query) async* {
     await holdSearch?.future;
@@ -151,23 +164,32 @@ void main() {
     favorites = FixtureFavorites();
     documents = FixtureDocuments();
     access = FixtureAccess();
-    Get.put(DocumentInteractionController(
-      favoriteRepository: favorites,
-      recentRepository: recents,
-      documentRepository: documents,
-      storageAccess: access,
-    ));
+    Get.put(
+      DocumentInteractionController(
+        favoriteRepository: favorites,
+        recentRepository: recents,
+        documentRepository: documents,
+        storageAccess: access,
+      ),
+    );
   });
   tearDown(Get.reset);
 
   group('Home', () {
-    Future<HomeController> mountHome(WidgetTester tester, {bool allowed = true}) async {
-      final home = Get.put(HomeController(recentRepository: recents, storageAccess: access));
-      await tester.pumpWidget(const GetMaterialApp(home: HomeView()));
+    Future<HomeController> mountHome(
+      WidgetTester tester, {
+      bool allowed = true,
+    }) async {
+      final home = Get.put(
+        HomeController(recentRepository: recents, storageAccess: access),
+      );
+      await tester.pumpWidget(const TestGetApp(home: HomeView()));
       return home;
     }
 
-    testWidgets('shows a spinner until the access check completes', (tester) async {
+    testWidgets('shows a spinner until the access check completes', (
+      tester,
+    ) async {
       await mountHome(tester);
       expect(find.byType(LoadingView), findsOneWidget);
       access.response.complete(true);
@@ -175,18 +197,26 @@ void main() {
       expect(find.byType(LoadingView), findsNothing);
     });
 
-    testWidgets('with no history: an empty state and a way to Browse - no scan, no counts', (tester) async {
-      await mountHome(tester);
-      access.response.complete(true);
-      await tester.pumpAndSettle();
-      expect(find.text('No reading history yet'), findsOneWidget);
-      expect(find.widgetWithText(FilledButton, 'Browse files'), findsOneWidget);
-      expect(find.textContaining('indexed'), findsNothing);
-      expect(find.textContaining('scan', findRichText: true), findsNothing);
-    });
+    testWidgets(
+      'with no history: an empty state and a way to Browse - no scan, no counts',
+      (tester) async {
+        await mountHome(tester);
+        access.response.complete(true);
+        await tester.pumpAndSettle();
+        expect(find.text('No reading history yet'), findsOneWidget);
+        expect(
+          find.widgetWithText(FilledButton, 'Browse files'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('indexed'), findsNothing);
+        expect(find.textContaining('scan', findRichText: true), findsNothing);
+      },
+    );
 
     testWidgets('Browse files switches to the Browse tab', (tester) async {
-      final shell = Get.put(AppShellController(incomingIntentService: FixtureIncoming()));
+      final shell = Get.put(
+        AppShellController(incomingIntentService: FixtureIncoming()),
+      );
       await mountHome(tester);
       access.response.complete(true);
       await tester.pumpAndSettle();
@@ -194,8 +224,12 @@ void main() {
       expect(shell.currentIndex.value, AppShellController.filesIndex);
     });
 
-    testWidgets('shows recents and keeps them mounted while reloading', (tester) async {
-      recents.items = [RecentDocumentModel(document: sample, lastOpenedAt: DateTime(2026))];
+    testWidgets('shows recents and keeps them mounted while reloading', (
+      tester,
+    ) async {
+      recents.items = [
+        RecentDocumentModel(document: sample, lastOpenedAt: DateTime(2026)),
+      ];
       final home = await mountHome(tester);
       access.response.complete(true);
       await tester.pumpAndSettle();
@@ -211,15 +245,22 @@ void main() {
       await reload;
     });
 
-    testWidgets('without storage access shows the permission banner', (tester) async {
+    testWidgets('without storage access shows the permission banner', (
+      tester,
+    ) async {
       await mountHome(tester);
       access.response.complete(false);
       await tester.pumpAndSettle();
-      expect(find.text('OpenReader needs storage access to show your documents.'), findsOneWidget);
+      expect(
+        find.text('OpenReader needs storage access to show your documents.'),
+        findsOneWidget,
+      );
       expect(recents.loads, 0);
     });
 
-    testWidgets('a history failure offers Retry, which restores the screen', (tester) async {
+    testWidgets('a history failure offers Retry, which restores the screen', (
+      tester,
+    ) async {
       recents.fail = true;
       final home = await mountHome(tester);
       access.response.complete(true);
@@ -233,23 +274,35 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('splits recents: 3 Continue Reading cards, the rest as rows, no duplicates (UX-12)', (tester) async {
-      tester.view.physicalSize = const Size(800, 2400);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      final docs = [for (var i = 0; i < 5; i++) doc('doc$i.txt')];
-      recents.items = [for (final d in docs) RecentDocumentModel(document: d, lastOpenedAt: DateTime(2026))];
-      await mountHome(tester);
-      access.response.complete(true);
-      await tester.pumpAndSettle();
-      for (final d in docs) {
-        expect(find.text(d.displayName), findsOneWidget, reason: d.displayName);
-      }
-      expect(find.text('Recent Documents'), findsOneWidget);
-      expect(find.byIcon(Icons.tune_rounded), findsNothing);
-    });
+    testWidgets(
+      'splits recents: 3 Continue Reading cards, the rest as rows, no duplicates (UX-12)',
+      (tester) async {
+        tester.view.physicalSize = const Size(800, 2400);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final docs = [for (var i = 0; i < 5; i++) doc('doc$i.txt')];
+        recents.items = [
+          for (final d in docs)
+            RecentDocumentModel(document: d, lastOpenedAt: DateTime(2026)),
+        ];
+        await mountHome(tester);
+        access.response.complete(true);
+        await tester.pumpAndSettle();
+        for (final d in docs) {
+          expect(
+            find.text(d.displayName),
+            findsOneWidget,
+            reason: d.displayName,
+          );
+        }
+        expect(find.text('Recent Documents'), findsOneWidget);
+        expect(find.byIcon(Icons.tune_rounded), findsNothing);
+      },
+    );
 
-    testWidgets('shows PDF reading progress on its card (UX-13)', (tester) async {
+    testWidgets('shows PDF reading progress on its card (UX-13)', (
+      tester,
+    ) async {
       recents.items = [
         RecentDocumentModel(
           document: sample,
@@ -260,10 +313,18 @@ void main() {
       await mountHome(tester);
       access.response.complete(true);
       await tester.pumpAndSettle();
-      expect(find.byWidgetPredicate((w) => w is LinearProgressIndicator && w.value == 0.25), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is LinearProgressIndicator && w.value == 0.25,
+        ),
+        findsOneWidget,
+      );
       // The card's preview is of the page reading resumes on.
       expect(
-        find.byWidgetPredicate((w) => w is DocumentThumbnail && w.readingPosition?['page_number'] == 5),
+        find.byWidgetPredicate(
+          (w) =>
+              w is DocumentThumbnail && w.readingPosition?['page_number'] == 5,
+        ),
         findsOneWidget,
       );
     });
@@ -278,13 +339,17 @@ void main() {
       expect(recents.loads, greaterThan(loads));
     });
 
-    testWidgets('lays out without overflow at 2x text size (UX-31)', (tester) async {
+    testWidgets('lays out without overflow at 2x text size (UX-31)', (
+      tester,
+    ) async {
       tester.platformDispatcher.textScaleFactorTestValue = 2.0;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       tester.view.physicalSize = const Size(800, 2400);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      recents.items = [RecentDocumentModel(document: sample, lastOpenedAt: DateTime(2026))];
+      recents.items = [
+        RecentDocumentModel(document: sample, lastOpenedAt: DateTime(2026)),
+      ];
       await mountHome(tester);
       access.response.complete(true);
       await tester.pumpAndSettle();
@@ -302,65 +367,96 @@ void main() {
         folders: [Directory('$root/Docs')],
         documents: [doc('top.pdf', folder: root)],
       );
-      browser.listings['$root/Docs'] = FolderListing(documents: [
-        doc('beta.txt', size: 10, modified: 3),
-        doc('Alpha.pdf', size: 30),
-        doc('gamma.csv', size: 20, modified: 2),
-      ]);
+      browser.listings['$root/Docs'] = FolderListing(
+        documents: [
+          doc('beta.txt', size: 10, modified: 3),
+          doc('Alpha.pdf', size: 30),
+          doc('gamma.csv', size: 20, modified: 2),
+        ],
+      );
     });
 
     Future<BrowseController> mountBrowse(WidgetTester tester) async {
-      final controller = Get.put(BrowseController(browser: browser, storageAccess: access));
-      await tester.pumpWidget(const GetMaterialApp(home: BrowseView()));
+      final controller = Get.put(
+        BrowseController(browser: browser, storageAccess: access),
+      );
+      await tester.pumpWidget(const TestGetApp(home: BrowseView()));
       access.response.complete(true);
       await tester.pumpAndSettle();
       return controller;
     }
 
-    testWidgets('starts at the storage roots, then lists a folder: folders first, then documents', (tester) async {
-      final controller = await mountBrowse(tester);
-      expect(find.text('Internal storage'), findsOneWidget);
-      await tester.tap(find.text('Internal storage'));
-      await tester.pumpAndSettle();
-      expect(controller.currentPath.value, root);
-      expect(find.text('Docs'), findsOneWidget);
-      expect(find.text('top.pdf'), findsOneWidget);
-      expect(tester.getTopLeft(find.text('Docs')).dy, lessThan(tester.getTopLeft(find.text('top.pdf')).dy));
-    });
+    testWidgets(
+      'starts at the storage roots, then lists a folder: folders first, then documents',
+      (tester) async {
+        final controller = await mountBrowse(tester);
+        expect(find.text('Internal storage'), findsOneWidget);
+        await tester.tap(find.text('Internal storage'));
+        await tester.pumpAndSettle();
+        expect(controller.currentPath.value, root);
+        expect(find.text('Docs'), findsOneWidget);
+        expect(find.text('top.pdf'), findsOneWidget);
+        expect(
+          tester.getTopLeft(find.text('Docs')).dy,
+          lessThan(tester.getTopLeft(find.text('top.pdf')).dy),
+        );
+      },
+    );
 
-    testWidgets('folders open, the breadcrumb shows the path, and back goes up', (tester) async {
-      final controller = await mountBrowse(tester);
-      await controller.openFolder('$root/Docs');
-      await tester.pumpAndSettle();
-      expect(controller.breadcrumb.map((c) => c.name), ['Internal storage', 'Docs']);
-      expect(find.text('Alpha.pdf'), findsOneWidget);
+    testWidgets(
+      'folders open, the breadcrumb shows the path, and back goes up',
+      (tester) async {
+        final controller = await mountBrowse(tester);
+        await controller.openFolder('$root/Docs');
+        await tester.pumpAndSettle();
+        expect(controller.breadcrumb.map((c) => c.name), [
+          'Internal storage',
+          'Docs',
+        ]);
+        expect(find.text('Alpha.pdf'), findsOneWidget);
 
-      expect(controller.goUp(), isTrue);
-      await tester.pumpAndSettle();
-      expect(controller.currentPath.value, root);
-      expect(controller.goUp(), isTrue);
-      await tester.pumpAndSettle();
-      expect(controller.atRoots, isTrue);
-      expect(controller.goUp(), isFalse);
-    });
+        expect(controller.goUp(), isTrue);
+        await tester.pumpAndSettle();
+        expect(controller.currentPath.value, root);
+        expect(controller.goUp(), isTrue);
+        await tester.pumpAndSettle();
+        expect(controller.atRoots, isTrue);
+        expect(controller.goUp(), isFalse);
+      },
+    );
 
-    testWidgets('sort, format filter and name filter apply to the folder on screen', (tester) async {
-      final controller = await mountBrowse(tester);
-      await controller.openFolder('$root/Docs');
-      await tester.pumpAndSettle();
-      expect(controller.visibleDocuments.map((d) => d.displayName), ['Alpha.pdf', 'beta.txt', 'gamma.csv']);
-      controller.setSort(DocumentSortMode.largestFirst);
-      expect(controller.visibleDocuments.map((d) => d.displayName), ['Alpha.pdf', 'gamma.csv', 'beta.txt']);
-      controller.selectCategory(DocumentCategory.text);
-      expect(controller.visibleDocuments.map((d) => d.displayName), ['beta.txt']);
-      controller.selectCategory(null);
-      await tester.enterText(find.byType(TextField), 'gam');
-      await tester.pumpAndSettle();
-      expect(find.text('Alpha.pdf'), findsNothing);
-      expect(find.text('gamma.csv', findRichText: true), findsOneWidget);
-    });
+    testWidgets(
+      'sort, format filter and name filter apply to the folder on screen',
+      (tester) async {
+        final controller = await mountBrowse(tester);
+        await controller.openFolder('$root/Docs');
+        await tester.pumpAndSettle();
+        expect(controller.visibleDocuments.map((d) => d.displayName), [
+          'Alpha.pdf',
+          'beta.txt',
+          'gamma.csv',
+        ]);
+        controller.setSort(DocumentSortMode.largestFirst);
+        expect(controller.visibleDocuments.map((d) => d.displayName), [
+          'Alpha.pdf',
+          'gamma.csv',
+          'beta.txt',
+        ]);
+        controller.selectCategory(DocumentCategory.text);
+        expect(controller.visibleDocuments.map((d) => d.displayName), [
+          'beta.txt',
+        ]);
+        controller.selectCategory(null);
+        await tester.enterText(find.byType(TextField), 'gam');
+        await tester.pumpAndSettle();
+        expect(find.text('Alpha.pdf'), findsNothing);
+        expect(find.text('gamma.csv', findRichText: true), findsOneWidget);
+      },
+    );
 
-    testWidgets('opening or starring a browsed document indexes it first', (tester) async {
+    testWidgets('opening or starring a browsed document indexes it first', (
+      tester,
+    ) async {
       final controller = await mountBrowse(tester);
       await controller.openFolder('$root/Docs');
       await tester.pumpAndSettle();
@@ -377,8 +473,14 @@ void main() {
       expect(favorites.toggled, ['$root/Docs/Alpha.pdf']);
     });
 
-    testWidgets('search subfolders streams results from the folder on screen', (tester) async {
-      browser.searchHits = [doc('Alpha.pdf'), doc('alphabet.txt', folder: '$root/Docs/Sub'), doc('other.pdf', folder: '/elsewhere')];
+    testWidgets('search subfolders streams results from the folder on screen', (
+      tester,
+    ) async {
+      browser.searchHits = [
+        doc('Alpha.pdf'),
+        doc('alphabet.txt', folder: '$root/Docs/Sub'),
+        doc('other.pdf', folder: '/elsewhere'),
+      ];
       final controller = await mountBrowse(tester);
       await controller.openFolder('$root/Docs');
       await tester.pumpAndSettle();
@@ -413,16 +515,20 @@ void main() {
     });
 
     testWidgets('a folder the OS refuses says so', (tester) async {
-      browser.listings['$root/Android/data'] = const FolderListing(denied: true);
+      browser.listings['$root/Android/data'] = const FolderListing(
+        denied: true,
+      );
       final controller = await mountBrowse(tester);
       await controller.openFolder('$root/Android/data');
       await tester.pumpAndSettle();
       expect(find.text("This folder can't be opened."), findsOneWidget);
     });
 
-    testWidgets('without access offers Grant Access, then shows the roots', (tester) async {
+    testWidgets('without access offers Grant Access, then shows the roots', (
+      tester,
+    ) async {
       Get.put(BrowseController(browser: browser, storageAccess: access));
-      await tester.pumpWidget(const GetMaterialApp(home: BrowseView()));
+      await tester.pumpWidget(const TestGetApp(home: BrowseView()));
       access.response.complete(false);
       await tester.pumpAndSettle();
       expect(find.widgetWithText(FilledButton, 'Grant Access'), findsOneWidget);
@@ -433,37 +539,61 @@ void main() {
       expect(find.text('Internal storage'), findsOneWidget);
     });
 
-    testWidgets('back only acts on Browse while its tab is showing (review #1)', (tester) async {
-      final shell = Get.put(AppShellController(incomingIntentService: FixtureIncoming()));
-      final controller = await mountBrowse(tester);
-      await controller.openFolder('$root/Docs');
-      shell.currentIndex.value = AppShellController.filesIndex;
-      await tester.pumpAndSettle();
-      expect(tester.widget<PopScope>(find.byWidgetPredicate((w) => w is PopScope)).canPop, isFalse);
-      shell.currentIndex.value = AppShellController.homeIndex;
-      await tester.pumpAndSettle();
-      expect(tester.widget<PopScope>(find.byWidgetPredicate((w) => w is PopScope)).canPop, isTrue);
-    });
+    testWidgets(
+      'back only acts on Browse while its tab is showing (review #1)',
+      (tester) async {
+        final shell = Get.put(
+          AppShellController(incomingIntentService: FixtureIncoming()),
+        );
+        final controller = await mountBrowse(tester);
+        await controller.openFolder('$root/Docs');
+        shell.currentIndex.value = AppShellController.filesIndex;
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<PopScope>(find.byWidgetPredicate((w) => w is PopScope))
+              .canPop,
+          isFalse,
+        );
+        shell.currentIndex.value = AppShellController.homeIndex;
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<PopScope>(find.byWidgetPredicate((w) => w is PopScope))
+              .canPop,
+          isTrue,
+        );
+      },
+    );
 
-    testWidgets('the search box follows the filter: a folder change clears both (review #3)', (tester) async {
-      final controller = await mountBrowse(tester);
-      await controller.openFolder('$root/Docs');
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), 'gam');
-      await tester.pumpAndSettle();
-      expect(controller.filter.value, 'gam');
-      await controller.openFolder(root);
-      await tester.pumpAndSettle();
-      expect(controller.filter.value, isEmpty);
-      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
-    });
+    testWidgets(
+      'the search box follows the filter: a folder change clears both (review #3)',
+      (tester) async {
+        final controller = await mountBrowse(tester);
+        await controller.openFolder('$root/Docs');
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), 'gam');
+        await tester.pumpAndSettle();
+        expect(controller.filter.value, 'gam');
+        await controller.openFolder(root);
+        await tester.pumpAndSettle();
+        expect(controller.filter.value, isEmpty);
+        expect(
+          tester.widget<TextField>(find.byType(TextField)).controller!.text,
+          isEmpty,
+        );
+      },
+    );
 
     test('nested desktop roots: back and the breadcrumb follow the opened root (review #5)', () async {
       browser.rootList = const [
         BrowseRoot(name: 'Home', path: '/home/u'),
         BrowseRoot(name: 'Documents', path: '/home/u/Documents'),
       ];
-      final controller = BrowseController(browser: browser, storageAccess: access);
+      final controller = BrowseController(
+        browser: browser,
+        storageAccess: access,
+      );
       access.response.complete(true);
       await controller.load();
       await controller.openRoot(controller.roots.first);
@@ -480,14 +610,24 @@ void main() {
         BrowseRoot(name: 'Documents', path: '/home/u/Documents'),
       ];
       browser.searchHits = [
-        for (var i = 0; i < FolderBrowserService.maxSearchResults + 20; i++) doc('match-$i.txt', folder: '/home/u/Documents'),
+        for (var i = 0; i < FolderBrowserService.maxSearchResults + 20; i++)
+          doc('match-$i.txt', folder: '/home/u/Documents'),
       ];
-      final controller = BrowseController(browser: browser, storageAccess: access);
+      final controller = BrowseController(
+        browser: browser,
+        storageAccess: access,
+      );
       access.response.complete(true);
       await controller.load();
       await controller.searchSubfolders('match');
-      expect(controller.searchResults, hasLength(FolderBrowserService.maxSearchResults));
-      expect(controller.searchResults.map((d) => d.path).toSet(), hasLength(FolderBrowserService.maxSearchResults));
+      expect(
+        controller.searchResults,
+        hasLength(FolderBrowserService.maxSearchResults),
+      );
+      expect(
+        controller.searchResults.map((d) => d.path).toSet(),
+        hasLength(FolderBrowserService.maxSearchResults),
+      );
     });
   });
 }

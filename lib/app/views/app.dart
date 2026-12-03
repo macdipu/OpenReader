@@ -4,9 +4,10 @@ import 'package:openreader/res/strings/string_enum.dart';
 import 'package:openreader/services/navigation/navigation_history_observer.dart';
 import 'package:openreader/services/navigation/navigation_service.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    as flutter_l10n;
 
 import '../../core/presentation/controllers/dynamic_color_preferences.dart';
 import '../../core/presentation/controllers/locale_controller.dart';
@@ -16,6 +17,7 @@ import '../../core/presentation/controllers/thumbnail_preferences.dart';
 import '../../core/presentation/theme/app_theme.dart';
 import '../../res/routes/app_pages.dart';
 import '../../res/strings/app_translations.dart';
+import 'material_ui_host.dart';
 
 class MyApp extends StatefulWidget {
   const MyApp({super.key});
@@ -39,31 +41,47 @@ class _MyAppState extends State<MyApp> {
   @override
   Widget build(BuildContext context) {
     // Rebuilds when "Use wallpaper colours" or the system palette changes (ST-20).
-    return Obx(() => GetMaterialApp(
-      locale: Locale(_localeController.currentLangCode.value),
-      fallbackLocale: const Locale('en'),
-      supportedLocales: AppTranslations.supportedLocales,
-      translations: AppTranslations(),
-      title: TextEnum.appName.en,
+    return Obx(() {
+      final light = AppTheme.light(DynamicColorPreferences.activeLight);
+      final dark = AppTheme.dark(DynamicColorPreferences.activeDark);
+      final mode = _themeController.themeMode;
+      return GetMaterialApp(
+        locale: Locale(_localeController.currentLangCode.value),
+        fallbackLocale: const Locale('en'),
+        supportedLocales: AppTranslations.supportedLocales,
+        translations: AppTranslations(),
+        title: TextEnum.appName.en,
 
-      theme: AppTheme.light(DynamicColorPreferences.activeLight),
-      darkTheme: AppTheme.dark(DynamicColorPreferences.activeDark),
-      themeMode: _themeController.themeMode,
+        // GetMaterialApp takes the old library's theme types; the app's own theme is the material_ui one,
+        // given to everything below by MaterialUiHost (see there).
+        theme: MaterialUiHost.legacyTheme(light),
+        darkTheme: MaterialUiHost.legacyTheme(dark),
+        themeMode: MaterialUiHost.legacyMode(mode),
+        builder: (context, child) => MaterialUiHost(
+          light: light,
+          dark: dark,
+          child: child ?? const SizedBox.shrink(),
+        ),
 
-      initialRoute: AppPages.initial,
-      getPages: AppPages.routes,
-      navigatorKey: NavigationService.navigatorKey,
-      navigatorObservers: [NavigationHistoryObserver()],
+        initialRoute: AppPages.initial,
+        getPages: AppPages.routes,
+        navigatorKey: NavigationService.navigatorKey,
+        navigatorObservers: [NavigationHistoryObserver()],
 
-      scrollBehavior: const _AppScrollBehavior(),
-      debugShowCheckedModeBanner: false,
+        scrollBehavior: const _AppScrollBehavior(),
+        debugShowCheckedModeBanner: false,
 
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-    ));
+        // GetMaterialApp itself is on the old Material library, so it keeps the old delegates; MaterialUiHost
+        // adds material_ui's for the app's own widgets.
+        localizationsDelegates: const [
+          // ignore: deprecated_member_use
+          flutter_l10n.GlobalMaterialLocalizations.delegate,
+          flutter_l10n.GlobalWidgetsLocalizations.delegate,
+          // ignore: deprecated_member_use
+          flutter_l10n.GlobalCupertinoLocalizations.delegate,
+        ],
+      );
+    });
   }
 }
 
@@ -74,9 +92,9 @@ class _AppScrollBehavior extends MaterialScrollBehavior {
 
   @override
   Set<PointerDeviceKind> get dragDevices => {
-        PointerDeviceKind.touch,
-        PointerDeviceKind.mouse,
-        PointerDeviceKind.trackpad,
-        PointerDeviceKind.stylus,
-      };
+    PointerDeviceKind.touch,
+    PointerDeviceKind.mouse,
+    PointerDeviceKind.trackpad,
+    PointerDeviceKind.stylus,
+  };
 }

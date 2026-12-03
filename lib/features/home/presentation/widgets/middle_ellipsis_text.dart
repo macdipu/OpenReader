@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// One line of [text] that, when too long, keeps its start and end and drops the middle
 /// ("/Users/me/…/scratchpad/samples"), so a path keeps both its root and its folder.

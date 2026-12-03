@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:dartz/dartz.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:openreader/app/shell/app_shell.dart';
@@ -21,6 +21,8 @@ import 'package:openreader/features/text_reader/presentation/text_reader_view.da
 import 'package:openreader/res/routes/app_routes.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../helpers/test_get_app.dart';
+
 class _Favorites implements FavoriteRepository {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -28,10 +30,13 @@ class _Favorites implements FavoriteRepository {
 
 class _Recents implements RecentRepository {
   @override
-  ResultFuture<Map<String, Object?>> getPosition(String documentId) async => const Right({});
+  ResultFuture<Map<String, Object?>> getPosition(String documentId) async =>
+      const Right({});
   @override
-  ResultFuture<void> markOpened(String documentId, {Map<String, Object?> readingPosition = const {}}) async =>
-      const Right(null);
+  ResultFuture<void> markOpened(
+    String documentId, {
+    Map<String, Object?> readingPosition = const {},
+  }) async => const Right(null);
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -58,7 +63,8 @@ void main() {
     late List<int> tabs;
     late List<String> pushed;
 
-    void press({required bool wide, required String route}) => openSettingsShortcut(
+    void press({required bool wide, required String route}) =>
+        openSettingsShortcut(
           wide: wide,
           currentRoute: route,
           changeTab: tabs.add,
@@ -90,56 +96,76 @@ void main() {
     });
   });
 
-  Future<(TextReaderController, Directory)> openReader(WidgetTester tester, {required String subdirectory}) async {
-    final dir = (await tester.runAsync(() => Directory.systemTemp.createTemp('openreader-edge-')))!;
+  Future<(TextReaderController, Directory)> openReader(
+    WidgetTester tester, {
+    required String subdirectory,
+  }) async {
+    final dir = (await tester.runAsync(
+      () => Directory.systemTemp.createTemp('openreader-edge-'),
+    ))!;
     addTearDown(() => dir.deleteSync(recursive: true));
     final file = File('${dir.path}/$subdirectory/note.txt');
     await tester.runAsync(() async {
       await file.create(recursive: true);
       await file.writeAsString('first line\nsecond line');
     });
-    final controller = Get.put(TextReaderController(
-      document: DocumentModel(
-        id: file.path,
-        path: file.path,
-        displayName: 'note.txt',
-        extension: 'txt',
-        category: DocumentCategory.text,
-        sizeBytes: 1,
-        modifiedAt: DateTime(2026),
-        lastSeenAt: DateTime(2026),
+    final controller = Get.put(
+      TextReaderController(
+        document: DocumentModel(
+          id: file.path,
+          path: file.path,
+          displayName: 'note.txt',
+          extension: 'txt',
+          category: DocumentCategory.text,
+          sizeBytes: 1,
+          modifiedAt: DateTime(2026),
+          lastSeenAt: DateTime(2026),
+        ),
+        recentRepository: _Recents(),
+        interactions: DocumentInteractionController(
+          favoriteRepository: _Favorites(),
+          recentRepository: _Recents(),
+        ),
+        settingsRepository: _ReaderSettings(),
       ),
-      recentRepository: _Recents(),
-      interactions: DocumentInteractionController(favoriteRepository: _Favorites(), recentRepository: _Recents()),
-      settingsRepository: _ReaderSettings(),
-    ));
+    );
     return (controller, dir);
   }
 
-  Future<void> loaded(WidgetTester tester, TextReaderController controller) async {
+  Future<void> loaded(
+    WidgetTester tester,
+    TextReaderController controller,
+  ) async {
     for (var i = 0; i < 50 && controller.status.value.isBusy; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
     }
     await tester.pumpAndSettle();
   }
 
   group('theme changes while a reader is active', () {
     for (final mode in [ThemeMode.dark, ThemeMode.light, ThemeMode.system]) {
-      testWidgets('a reader keeps its content when the theme becomes $mode', (tester) async {
+      testWidgets('a reader keeps its content when the theme becomes $mode', (
+        tester,
+      ) async {
         Get.reset();
         Get.testMode = true;
         SharedPreferences.setMockInitialValues({});
         final theme = Get.put(ThemeController());
         final (controller, _) = await openReader(tester, subdirectory: 'docs');
-        await tester.pumpWidget(GetMaterialApp(
-          theme: AppTheme.lightTheme,
-          darkTheme: AppTheme.darkTheme,
-          themeMode: ThemeMode.light,
-          home: const TextReaderView(),
-        ));
+        await tester.pumpWidget(
+          TestGetApp(
+            theme: AppTheme.lightTheme,
+            darkTheme: AppTheme.darkTheme,
+            themeMode: ThemeMode.light,
+            home: const TextReaderView(),
+          ),
+        );
         await loaded(tester, controller);
         expect(find.text('first line'), findsOneWidget);
-        Brightness brightness() => Theme.of(tester.element(find.text('first line'))).brightness;
+        Brightness brightness() =>
+            Theme.of(tester.element(find.text('first line'))).brightness;
         expect(brightness(), Brightness.light);
 
         await tester.runAsync(() => theme.changeThemeMode(mode));

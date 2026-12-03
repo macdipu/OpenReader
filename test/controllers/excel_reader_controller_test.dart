@@ -17,13 +17,17 @@ import 'package:openreader/services/utilities/app_private_paths.dart';
 import 'package:archive/archive.dart';
 import 'package:dartz/dartz.dart';
 import 'package:universal_document_viewer/testing.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import '../helpers/restore_settings.dart';
 import '../helpers/temp_dir.dart';
+
 import 'package:get/get.dart';
 import 'package:path/path.dart' as p;
+
+import '../helpers/test_get_app.dart';
 
 // universal_document_viewer's spreadsheet engine is pure Dart with no native binary
 // dependency (unlike the PDF engine's PDFium), so a real .xlsx workbook can
@@ -46,10 +50,14 @@ class FixtureRecents implements RecentRepository {
   Map<String, Object?>? lastReadingPosition;
 
   @override
-  ResultFuture<Map<String, Object?>> getPosition(String documentId) async => Right(position);
+  ResultFuture<Map<String, Object?>> getPosition(String documentId) async =>
+      Right(position);
 
   @override
-  ResultFuture<void> markOpened(String documentId, {Map<String, Object?> readingPosition = const {}}) async {
+  ResultFuture<void> markOpened(
+    String documentId, {
+    Map<String, Object?> readingPosition = const {},
+  }) async {
     markOpenedCalls++;
     lastReadingPosition = readingPosition;
     return const Right(null);
@@ -81,7 +89,12 @@ void main() {
     root = await Directory.systemTemp.createTemp('openreader-excel-reader-');
 
     final bytes = buildXlsx(const [
-      XlsxTestSheet('Summary', {'A1': 'Name', 'B1': 'Score', 'A2': 'Alice', 'B2': 97}),
+      XlsxTestSheet('Summary', {
+        'A1': 'Name',
+        'B1': 'Score',
+        'A2': 'Alice',
+        'B2': 97,
+      }),
       XlsxTestSheet('April', {'A1': 'April data'}),
     ]);
     final file = File(p.join(root.path, 'budget.xlsx'));
@@ -114,7 +127,11 @@ void main() {
       recentRepository: recents,
       privatePaths: AppPrivatePaths.fixed(const []),
     );
-    controller = ExcelReaderController(document: document, recentRepository: recents, interactions: interactions);
+    controller = ExcelReaderController(
+      document: document,
+      recentRepository: recents,
+      interactions: interactions,
+    );
   });
 
   tearDown(() async {
@@ -134,11 +151,13 @@ void main() {
 
     test('leaves out sheets the author hid, as Excel does', () async {
       final file = File(p.join(root.path, 'hidden.xlsx'));
-      await file.writeAsBytes(buildXlsx(const [
-        XlsxTestSheet('Sheet1', {'A1': 'shown'}),
-        XlsxTestSheet('Secret', {'A1': 'hidden'}, state: 'hidden'),
-        XlsxTestSheet('Later', {'A1': 'shown too'}),
-      ]));
+      await file.writeAsBytes(
+        buildXlsx(const [
+          XlsxTestSheet('Sheet1', {'A1': 'shown'}),
+          XlsxTestSheet('Secret', {'A1': 'hidden'}, state: 'hidden'),
+          XlsxTestSheet('Later', {'A1': 'shown too'}),
+        ]),
+      );
       final c = ExcelReaderController(
         document: DocumentModel(
           id: file.path,
@@ -171,24 +190,34 @@ void main() {
       expect(controller.initialHorizontalOffset, 220.0);
     });
 
-    test('surfaces the generic corrupted-file error for unreadable bytes', () async {
-      final badFile = File(p.join(root.path, 'bad.xlsx'));
-      await badFile.writeAsBytes([1, 2, 3, 4]);
-      final badDocument = DocumentModel(
-        id: badFile.path,
-        path: badFile.path,
-        displayName: 'bad.xlsx',
-        extension: 'xlsx',
-        category: DocumentCategory.excel,
-        sizeBytes: 4,
-        modifiedAt: DateTime(2026),
-        lastSeenAt: DateTime(2026),
-      );
-      final badController = ExcelReaderController(document: badDocument, recentRepository: recents, interactions: interactions);
-      await loaded(badController);
-      expect(badController.status.value, StateStatus.error);
-      expect(badController.errorMessage.value, 'This document may be damaged or incomplete.');
-    });
+    test(
+      'surfaces the generic corrupted-file error for unreadable bytes',
+      () async {
+        final badFile = File(p.join(root.path, 'bad.xlsx'));
+        await badFile.writeAsBytes([1, 2, 3, 4]);
+        final badDocument = DocumentModel(
+          id: badFile.path,
+          path: badFile.path,
+          displayName: 'bad.xlsx',
+          extension: 'xlsx',
+          category: DocumentCategory.excel,
+          sizeBytes: 4,
+          modifiedAt: DateTime(2026),
+          lastSeenAt: DateTime(2026),
+        );
+        final badController = ExcelReaderController(
+          document: badDocument,
+          recentRepository: recents,
+          interactions: interactions,
+        );
+        await loaded(badController);
+        expect(badController.status.value, StateStatus.error);
+        expect(
+          badController.errorMessage.value,
+          'This document may be damaged or incomplete.',
+        );
+      },
+    );
 
     // ODF-P5-04: a real password-protected .xlsx isn't a ZIP at all - Office
     // wraps the whole package in an OLE2 compound file (`EncryptedPackage`/
@@ -199,7 +228,17 @@ void main() {
     // crash or hang.
     test('surfaces the generic corrupted-file error for an OLE2-wrapped (password-protected-shaped) file', () async {
       final encryptedFile = File(p.join(root.path, 'protected.xlsx'));
-      await encryptedFile.writeAsBytes([0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1, ...List.filled(504, 0)]);
+      await encryptedFile.writeAsBytes([
+        0xD0,
+        0xCF,
+        0x11,
+        0xE0,
+        0xA1,
+        0xB1,
+        0x1A,
+        0xE1,
+        ...List.filled(504, 0),
+      ]);
       final encryptedDocument = DocumentModel(
         id: encryptedFile.path,
         path: encryptedFile.path,
@@ -210,21 +249,30 @@ void main() {
         modifiedAt: DateTime(2026),
         lastSeenAt: DateTime(2026),
       );
-      final encryptedController = ExcelReaderController(document: encryptedDocument, recentRepository: recents, interactions: interactions);
+      final encryptedController = ExcelReaderController(
+        document: encryptedDocument,
+        recentRepository: recents,
+        interactions: interactions,
+      );
       await loaded(encryptedController);
       expect(encryptedController.status.value, StateStatus.error);
-      expect(encryptedController.errorMessage.value, 'This document may be damaged or incomplete.');
+      expect(
+        encryptedController.errorMessage.value,
+        'This document may be damaged or incomplete.',
+      );
     });
 
     // ODF-P5-03: the ZIP-safety guard rejects an oversized declared
     // uncompressed size before the spreadsheet engine ever decompresses it.
     test('surfaces the too-large error for a workbook exceeding the ZIP-safety ceiling', () async {
       final archive = Archive()
-        ..addFile(ArchiveFile(
-          'huge.bin',
-          ZipSafetyGuard.maxUncompressedBytes + 1,
-          Uint8List(0),
-        ));
+        ..addFile(
+          ArchiveFile(
+            'huge.bin',
+            ZipSafetyGuard.maxUncompressedBytes + 1,
+            Uint8List(0),
+          ),
+        );
       final oversizedFile = File(p.join(root.path, 'huge.xlsx'));
       await oversizedFile.writeAsBytes(ZipEncoder().encode(archive));
       final oversizedDocument = DocumentModel(
@@ -237,24 +285,34 @@ void main() {
         modifiedAt: DateTime(2026),
         lastSeenAt: DateTime(2026),
       );
-      final oversizedController = ExcelReaderController(document: oversizedDocument, recentRepository: recents, interactions: interactions);
+      final oversizedController = ExcelReaderController(
+        document: oversizedDocument,
+        recentRepository: recents,
+        interactions: interactions,
+      );
       await loaded(oversizedController);
       expect(oversizedController.status.value, StateStatus.error);
-      expect(oversizedController.errorMessage.value, 'This document is too large to render safely on this device.');
+      expect(
+        oversizedController.errorMessage.value,
+        'This document is too large to render safely on this device.',
+      );
     });
   });
 
   group('sheet switching', () {
-    test('switchSheet updates activeSheetIndex and clears an active search', () async {
-      await loaded(controller);
-      controller.search('Alice');
-      expect(controller.matches, isNotEmpty);
+    test(
+      'switchSheet updates activeSheetIndex and clears an active search',
+      () async {
+        await loaded(controller);
+        controller.search('Alice');
+        expect(controller.matches, isNotEmpty);
 
-      controller.switchSheet(1);
-      expect(controller.activeSheetIndex.value, 1);
-      expect(controller.matches, isEmpty);
-      expect(controller.isSearching.value, isFalse);
-    });
+        controller.switchSheet(1);
+        expect(controller.activeSheetIndex.value, 1);
+        expect(controller.matches, isEmpty);
+        expect(controller.isSearching.value, isFalse);
+      },
+    );
 
     test('switchSheet ignores an out-of-range index', () async {
       await loaded(controller);
@@ -298,18 +356,21 @@ void main() {
   });
 
   group('reading position persistence', () {
-    test('restore off: closing an untouched workbook keeps the stored position', () async {
-      final c = ExcelReaderController(
-        document: document,
-        recentRepository: recents,
-        settingsRepository: RestoreFlagSettings(restore: false),
-        interactions: interactions,
-      );
-      await loaded(c);
-      c.onClose();
-      await Future<void>.delayed(Duration.zero);
-      expect(recents.markOpenedCalls, 0);
-    });
+    test(
+      'restore off: closing an untouched workbook keeps the stored position',
+      () async {
+        final c = ExcelReaderController(
+          document: document,
+          recentRepository: recents,
+          settingsRepository: RestoreFlagSettings(restore: false),
+          interactions: interactions,
+        );
+        await loaded(c);
+        c.onClose();
+        await Future<void>.delayed(Duration.zero);
+        expect(recents.markOpenedCalls, 0);
+      },
+    );
 
     test('restore off: a position is saved once the user has moved', () async {
       final c = ExcelReaderController(
@@ -339,10 +400,13 @@ void main() {
       expect(recents.markOpenedCalls, 1);
     });
 
-    test('onClose is safe and no-ops when the workbook never finished loading', () {
-      expect(controller.onClose, returnsNormally);
-      expect(recents.markOpenedCalls, 0);
-    });
+    test(
+      'onClose is safe and no-ops when the workbook never finished loading',
+      () {
+        expect(controller.onClose, returnsNormally);
+        expect(recents.markOpenedCalls, 0);
+      },
+    );
 
     test('onClose persists a position once loaded, defaulting offsets to zero with no attached scroll views', () async {
       await loaded(controller);
@@ -359,7 +423,11 @@ void main() {
     });
 
     test('a frozen header row is saved and restored (reader menu)', () async {
-      expect(controller.loadedSheet, isNull, reason: 'no menu actions before the sheet loads');
+      expect(
+        controller.loadedSheet,
+        isNull,
+        reason: 'no menu actions before the sheet loads',
+      );
       await loaded(controller);
       controller.loadedSheet!.freezeTopRow = true;
       controller.onClose();
@@ -367,17 +435,23 @@ void main() {
       expect(recents.lastReadingPosition?['freeze_top_row'], isTrue);
 
       recents.position = {'sheet_index': 0, 'freeze_top_row': true};
-      final reopened = await loaded(ExcelReaderController(
-        document: document,
-        recentRepository: recents,
-        interactions: interactions,
-      ));
+      final reopened = await loaded(
+        ExcelReaderController(
+          document: document,
+          recentRepository: recents,
+          interactions: interactions,
+        ),
+      );
       expect(reopened.loadedSheet!.freezeTopRow, isTrue);
       expect(reopened.loadedSheet!.geometry.frozenRowCount, 1);
     });
 
     test('onClose with detached scroll views keeps the restored offsets, not zero (P2r1-review #2)', () async {
-      recents.position = {'sheet_index': 0, 'vertical_offset': 300.0, 'horizontal_offset': 120.0};
+      recents.position = {
+        'sheet_index': 0,
+        'vertical_offset': 300.0,
+        'horizontal_offset': 120.0,
+      };
       await loaded(controller);
       controller.onClose();
       await Future<void>.delayed(Duration.zero);
@@ -385,18 +459,29 @@ void main() {
       expect(recents.lastReadingPosition?['horizontal_offset'], 120.0);
     });
 
-    test('re-selecting the current sheet keeps its offsets (P2r3-review #1)', () async {
-      recents.position = {'sheet_index': 0, 'vertical_offset': 5000.0, 'horizontal_offset': 400.0};
-      await loaded(controller);
-      controller.switchSheet(0);
-      controller.onClose();
-      await Future<void>.delayed(Duration.zero);
-      expect(recents.lastReadingPosition?['vertical_offset'], 5000.0);
-      expect(recents.lastReadingPosition?['horizontal_offset'], 400.0);
-    });
+    test(
+      're-selecting the current sheet keeps its offsets (P2r3-review #1)',
+      () async {
+        recents.position = {
+          'sheet_index': 0,
+          'vertical_offset': 5000.0,
+          'horizontal_offset': 400.0,
+        };
+        await loaded(controller);
+        controller.switchSheet(0);
+        controller.onClose();
+        await Future<void>.delayed(Duration.zero);
+        expect(recents.lastReadingPosition?['vertical_offset'], 5000.0);
+        expect(recents.lastReadingPosition?['horizontal_offset'], 400.0);
+      },
+    );
 
     test('a quick close after a sheet switch saves the new sheet at the top (P2r2-review #1)', () async {
-      recents.position = {'sheet_index': 0, 'vertical_offset': 5000.0, 'horizontal_offset': 400.0};
+      recents.position = {
+        'sheet_index': 0,
+        'vertical_offset': 5000.0,
+        'horizontal_offset': 400.0,
+      };
       await loaded(controller);
       controller.switchSheet(1);
       controller.onClose();
@@ -418,25 +503,49 @@ void main() {
       expect(controller.isFavorite, isTrue);
     });
 
-    testWidgets('share blocks on a missing file before reaching the share sheet', (tester) async {
-      await tester.pumpWidget(const GetMaterialApp(home: Scaffold(body: SizedBox())));
-      final missingController = ExcelReaderController(document: missingDocument, recentRepository: recents, interactions: interactions);
-      await missingController.share();
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('This file may have been moved or deleted.'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 4));
-    });
+    testWidgets(
+      'share blocks on a missing file before reaching the share sheet',
+      (tester) async {
+        await tester.pumpWidget(
+          const TestGetApp(home: Scaffold(body: SizedBox())),
+        );
+        final missingController = ExcelReaderController(
+          document: missingDocument,
+          recentRepository: recents,
+          interactions: interactions,
+        );
+        await missingController.share();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(
+          find.text('This file may have been moved or deleted.'),
+          findsOneWidget,
+        );
+        await tester.pump(const Duration(seconds: 4));
+      },
+    );
 
-    testWidgets('openWith blocks on a missing file before reaching the chooser', (tester) async {
-      await tester.pumpWidget(const GetMaterialApp(home: Scaffold(body: SizedBox())));
-      final missingController = ExcelReaderController(document: missingDocument, recentRepository: recents, interactions: interactions);
-      await missingController.openWith();
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('This file may have been moved or deleted.'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 4));
-    });
+    testWidgets(
+      'openWith blocks on a missing file before reaching the chooser',
+      (tester) async {
+        await tester.pumpWidget(
+          const TestGetApp(home: Scaffold(body: SizedBox())),
+        );
+        final missingController = ExcelReaderController(
+          document: missingDocument,
+          recentRepository: recents,
+          interactions: interactions,
+        );
+        await missingController.openWith();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(
+          find.text('This file may have been moved or deleted.'),
+          findsOneWidget,
+        );
+        await tester.pump(const Duration(seconds: 4));
+      },
+    );
   });
 
   group('grid zoom and cell detail (UX-32)', () {
@@ -456,63 +565,99 @@ void main() {
       expect(controller.canZoomOut, isFalse);
     });
 
-    testWidgets('tapping a cell shows its full value with Copy; zoom scales cells', (tester) async {
-      await tester.runAsync(() => loaded(controller));
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: SpreadsheetView(controller: controller.sheet))));
-      await tester.pump();
-      Finder cellOf(String text) => find.ancestor(of: find.text(text), matching: find.byType(Container)).first;
-      expect(tester.getSize(cellOf('Alice')).width, SpreadsheetController.cellWidth);
+    testWidgets(
+      'tapping a cell shows its full value with Copy; zoom scales cells',
+      (tester) async {
+        await tester.runAsync(() => loaded(controller));
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(body: SpreadsheetView(controller: controller.sheet)),
+          ),
+        );
+        await tester.pump();
+        Finder cellOf(String text) => find
+            .ancestor(of: find.text(text), matching: find.byType(Container))
+            .first;
+        expect(
+          tester.getSize(cellOf('Alice')).width,
+          SpreadsheetController.cellWidth,
+        );
 
-      // CR-EXCEL-READER-AUDIT S1: the first tap selects the cell, a second
-      // tap on the active cell opens its details.
-      await tester.tap(find.text('Alice'));
-      await tester.pumpAndSettle();
-      expect(find.text('Cell A2'), findsNothing);
-      await tester.tap(find.text('Alice'));
-      await tester.pumpAndSettle();
-      expect(find.text('Cell A2'), findsOneWidget);
-      expect(find.widgetWithText(FilledButton, 'Copy'), findsOneWidget);
-      Navigator.of(tester.element(find.text('Cell A2'))).pop();
-      await tester.pumpAndSettle();
+        // CR-EXCEL-READER-AUDIT S1: the first tap selects the cell, a second
+        // tap on the active cell opens its details.
+        await tester.tap(find.text('Alice'));
+        await tester.pumpAndSettle();
+        expect(find.text('Cell A2'), findsNothing);
+        await tester.tap(find.text('Alice'));
+        await tester.pumpAndSettle();
+        expect(find.text('Cell A2'), findsOneWidget);
+        expect(find.widgetWithText(FilledButton, 'Copy'), findsOneWidget);
+        Navigator.of(tester.element(find.text('Cell A2'))).pop();
+        await tester.pumpAndSettle();
 
-      // Zoom is in the reader's toolbar, which calls the controller.
-      controller.zoomIn();
-      await tester.pumpAndSettle();
-      expect(controller.zoom.value, 1.25);
-      expect(tester.getSize(cellOf('Alice')).width, SpreadsheetController.cellWidth * 1.25);
-    });
+        // Zoom is in the reader's toolbar, which calls the controller.
+        controller.zoomIn();
+        await tester.pumpAndSettle();
+        expect(controller.zoom.value, 1.25);
+        expect(
+          tester.getSize(cellOf('Alice')).width,
+          SpreadsheetController.cellWidth * 1.25,
+        );
+      },
+    );
 
-    testWidgets('tapping a column or row header selects it, sums its numbers, copies it, and clears', (tester) async {
-      String? copied;
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
-        if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String?;
-        return null;
-      });
-      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
-      await tester.runAsync(() => loaded(controller));
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: SpreadsheetView(controller: controller.sheet))));
-      await tester.pump();
+    testWidgets(
+      'tapping a column or row header selects it, sums its numbers, copies it, and clears',
+      (tester) async {
+        String? copied;
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          (call) async {
+            if (call.method == 'Clipboard.setData')
+              copied = (call.arguments as Map)['text'] as String?;
+            return null;
+          },
+        );
+        addTearDown(
+          () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            SystemChannels.platform,
+            null,
+          ),
+        );
+        await tester.runAsync(() => loaded(controller));
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(body: SpreadsheetView(controller: controller.sheet)),
+          ),
+        );
+        await tester.pump();
 
-      await tester.tap(find.bySemanticsLabel('Column B'));
-      await tester.pump();
-      // 'Score' is text, so only 97 counts toward Sum/Average, and the bar
-      // says how many cells were numbers (CR-EXCEL-READER-AUDIT S2).
-      expect(find.textContaining('Count 2 · Numbers 1 · Sum 97 · Avg 97 · Min 97 · Max 97'), findsOneWidget);
-      await tester.tap(find.byTooltip('Copy column b'));
-      await tester.pump();
-      expect(copied, 'Score\n97');
-      expect(find.text('Column B copied'), findsOneWidget);
+        await tester.tap(find.bySemanticsLabel('Column B'));
+        await tester.pump();
+        // 'Score' is text, so only 97 counts toward Sum/Average, and the bar
+        // says how many cells were numbers (CR-EXCEL-READER-AUDIT S2).
+        expect(
+          find.textContaining(
+            'Count 2 · Numbers 1 · Sum 97 · Avg 97 · Min 97 · Max 97',
+          ),
+          findsOneWidget,
+        );
+        await tester.tap(find.byTooltip('Copy column b'));
+        await tester.pump();
+        expect(copied, 'Score\n97');
+        expect(find.text('Column B copied'), findsOneWidget);
 
-      await tester.tap(find.bySemanticsLabel('Row 2'));
-      await tester.pump();
-      expect(find.byTooltip('Copy row 2'), findsOneWidget);
-      expect(find.byTooltip('Copy column b'), findsNothing);
+        await tester.tap(find.bySemanticsLabel('Row 2'));
+        await tester.pump();
+        expect(find.byTooltip('Copy row 2'), findsOneWidget);
+        expect(find.byTooltip('Copy column b'), findsNothing);
 
-      // Tapping the selected header again clears it.
-      await tester.tap(find.bySemanticsLabel('Row 2'));
-      await tester.pump();
-      expect(find.byTooltip('Clear selection'), findsNothing);
-      await tester.pump(const Duration(seconds: 5));
-    });
+        // Tapping the selected header again clears it.
+        await tester.tap(find.bySemanticsLabel('Row 2'));
+        await tester.pump();
+        expect(find.byTooltip('Clear selection'), findsNothing);
+        await tester.pump(const Duration(seconds: 5));
+      },
+    );
   });
 }

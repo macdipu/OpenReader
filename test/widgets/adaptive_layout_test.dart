@@ -1,11 +1,16 @@
 import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openreader/core/presentation/utils/screen_utils.dart';
 import 'package:openreader/core/presentation/widgets/reader/reader_safe_zone.dart';
 
-Widget _host(WidgetTester tester, Size size, Widget child, {List<DisplayFeature> features = const []}) {
+Widget _host(
+  WidgetTester tester,
+  Size size,
+  Widget child, {
+  List<DisplayFeature> features = const [],
+}) {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -50,77 +55,130 @@ void main() {
     });
 
     test('caps wide windows per content type', () {
-      expect(ReaderSafeZone.columnWidth(ReaderContent.page, 1600), ReaderContent.page.maxWidth);
-      expect(ReaderSafeZone.columnWidth(ReaderContent.page, 1600, fill: true), 1600, reason: 'fill lifts the cap');
-      expect(ReaderSafeZone.columnWidth(ReaderContent.text, 1600), ReaderContent.text.maxWidth);
-      expect(ReaderSafeZone.columnWidth(ReaderContent.document, 1600), ReaderContent.document.maxWidth);
+      expect(
+        ReaderSafeZone.columnWidth(ReaderContent.page, 1600),
+        ReaderContent.page.maxWidth,
+      );
+      expect(
+        ReaderSafeZone.columnWidth(ReaderContent.page, 1600, fill: true),
+        1600,
+        reason: 'fill lifts the cap',
+      );
+      expect(
+        ReaderSafeZone.columnWidth(ReaderContent.text, 1600),
+        ReaderContent.text.maxWidth,
+      );
+      expect(
+        ReaderSafeZone.columnWidth(ReaderContent.document, 1600),
+        ReaderContent.document.maxWidth,
+      );
     });
 
-    test('does not shrink a window that is between the breakpoint and the cap', () {
-      expect(ReaderSafeZone.columnWidth(ReaderContent.page, 800), 800);
-    });
+    test(
+      'does not shrink a window that is between the breakpoint and the cap',
+      () {
+        expect(ReaderSafeZone.columnWidth(ReaderContent.page, 800), 800);
+      },
+    );
   });
 
   group('ReaderSafeZone on screen', () {
     testWidgets('centres and caps the column on a wide window', (tester) async {
-      await tester.pumpWidget(_host(
-        tester,
-        const Size(1600, 900),
-        const ReaderSafeZone(kind: ReaderContent.text, child: SizedBox.expand(key: Key('content'))),
-      ));
-      expect(tester.getSize(find.byKey(const Key('content'))).width, ReaderContent.text.maxWidth);
+      await tester.pumpWidget(
+        _host(
+          tester,
+          const Size(1600, 900),
+          const ReaderSafeZone(
+            kind: ReaderContent.text,
+            child: SizedBox.expand(key: Key('content')),
+          ),
+        ),
+      );
+      expect(
+        tester.getSize(find.byKey(const Key('content'))).width,
+        ReaderContent.text.maxWidth,
+      );
       expect(tester.getCenter(find.byKey(const Key('content'))).dx, 800);
     });
 
-    testWidgets('keeps the column on one side of a vertical hinge', (tester) async {
+    testWidgets('keeps the column on one side of a vertical hinge', (
+      tester,
+    ) async {
       // A Surface Duo style hinge down the middle of an 1800px wide window.
-      await tester.pumpWidget(_host(
-        tester,
-        const Size(1800, 900),
-        const ReaderSafeZone(kind: ReaderContent.page, child: SizedBox.expand(key: Key('content'))),
-        features: const [
-          DisplayFeature(
-            bounds: Rect.fromLTWH(896, 0, 8, 900),
-            type: DisplayFeatureType.hinge,
-            state: DisplayFeatureState.unknown,
+      await tester.pumpWidget(
+        _host(
+          tester,
+          const Size(1800, 900),
+          const ReaderSafeZone(
+            kind: ReaderContent.page,
+            child: SizedBox.expand(key: Key('content')),
           ),
-        ],
-      ));
+          features: const [
+            DisplayFeature(
+              bounds: Rect.fromLTWH(896, 0, 8, 900),
+              type: DisplayFeatureType.hinge,
+              state: DisplayFeatureState.unknown,
+            ),
+          ],
+        ),
+      );
       final box = tester.getRect(find.byKey(const Key('content')));
-      expect(box.right, lessThanOrEqualTo(896), reason: 'nothing may sit under or past the hinge');
+      expect(
+        box.right,
+        lessThanOrEqualTo(896),
+        reason: 'nothing may sit under or past the hinge',
+      );
     });
 
-    testWidgets('puts the column in the top half in tabletop posture', (tester) async {
+    testWidgets('puts the column in the top half in tabletop posture', (
+      tester,
+    ) async {
       // A flip phone half open: horizontal fold across the middle.
-      await tester.pumpWidget(_host(
-        tester,
-        const Size(700, 1000),
-        const ReaderSafeZone(kind: ReaderContent.page, child: SizedBox.expand(key: Key('content'))),
-        features: const [
-          DisplayFeature(
-            bounds: Rect.fromLTWH(0, 496, 700, 8),
-            type: DisplayFeatureType.fold,
-            state: DisplayFeatureState.postureHalfOpened,
+      await tester.pumpWidget(
+        _host(
+          tester,
+          const Size(700, 1000),
+          const ReaderSafeZone(
+            kind: ReaderContent.page,
+            child: SizedBox.expand(key: Key('content')),
           ),
-        ],
-      ));
+          features: const [
+            DisplayFeature(
+              bounds: Rect.fromLTWH(0, 496, 700, 8),
+              type: DisplayFeatureType.fold,
+              state: DisplayFeatureState.postureHalfOpened,
+            ),
+          ],
+        ),
+      );
       final box = tester.getRect(find.byKey(const Key('content')));
-      expect(box.bottom, lessThanOrEqualTo(496), reason: 'the bottom half is left for the toolbar');
+      expect(
+        box.bottom,
+        lessThanOrEqualTo(496),
+        reason: 'the bottom half is left for the toolbar',
+      );
     });
 
-    testWidgets('ignores a flat fold (an unfolded Fold is one big screen)', (tester) async {
-      await tester.pumpWidget(_host(
-        tester,
-        const Size(900, 900),
-        const ReaderSafeZone(kind: ReaderContent.page, child: SizedBox.expand(key: Key('content'))),
-        features: const [
-          DisplayFeature(
-            bounds: Rect.fromLTWH(448, 0, 4, 900),
-            type: DisplayFeatureType.fold,
-            state: DisplayFeatureState.postureFlat,
+    testWidgets('ignores a flat fold (an unfolded Fold is one big screen)', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          tester,
+          const Size(900, 900),
+          const ReaderSafeZone(
+            kind: ReaderContent.page,
+            child: SizedBox.expand(key: Key('content')),
           ),
-        ],
-      ));
+          features: const [
+            DisplayFeature(
+              bounds: Rect.fromLTWH(448, 0, 4, 900),
+              type: DisplayFeatureType.fold,
+              state: DisplayFeatureState.postureFlat,
+            ),
+          ],
+        ),
+      );
       expect(tester.getSize(find.byKey(const Key('content'))).width, 900);
     });
   });

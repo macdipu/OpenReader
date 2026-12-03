@@ -25,11 +25,15 @@ class AppShellBinding extends Bindings {
     // the rest of the session. `permanent` keeps one stable instance
     // identity for the whole app lifetime instead (`Get.put` because
     // `Get.lazyPut` has no `permanent` parameter in this GetX version).
-    Get.put<DocumentInteractionController>(DocumentInteractionController(), permanent: true);
+    Get.put<DocumentInteractionController>(
+      DocumentInteractionController(),
+      permanent: true,
+    );
 
     // Several documents open at once (tabs, side by side) on wide windows.
     Get.put<WorkspaceController>(WorkspaceController(), permanent: true)
-      ..onTabOpened = ((tab) => registerTabReader(tab, Get.find<WorkspaceController>()))
+      ..onTabOpened = ((tab) =>
+          registerTabReader(tab, Get.find<WorkspaceController>()))
       ..onTabClosed = disposeTabReader;
 
     Get.lazyPut<AppShellController>(() => AppShellController());

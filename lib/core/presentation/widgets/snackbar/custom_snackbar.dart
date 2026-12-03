@@ -1,22 +1,21 @@
-import 'package:flutter/material.dart';
+// Get.snackbar's `mainButton` is typed as the old library's TextButton (see MaterialUiHost).
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart' as legacy show TextButton;
+import 'package:material_ui/material_ui.dart';
 import 'package:openreader/core/presentation/theme/color_schemes.dart';
 import 'package:openreader/core/presentation/utils/screen_utils.dart';
 import 'package:openreader/res/routes/app_routes.dart';
 import 'package:openreader/res/routes/global_navigator.dart';
 import 'package:get/get.dart';
 
-enum SnackbarType {
-  success,
-  error,
-  warning,
-  info,
-}
+enum SnackbarType { success, error, warning, info }
 
 class CustomSnackbar {
   /// Resolves the current brightness from the root context, defaulting to
   /// light when the app hasn't mounted yet (e.g. a very early background call).
   static bool get _isDark =>
-      rootContext != null && Theme.of(rootContext!).brightness == Brightness.dark;
+      rootContext != null &&
+      Theme.of(rootContext!).brightness == Brightness.dark;
 
   static Color _pick(AdaptiveColor c) => _isDark ? c.dark : c.light;
 
@@ -35,31 +34,53 @@ class CustomSnackbar {
     VoidCallback? onAction,
   }) {
     final (backgroundColor, textColor, icon) = switch (type) {
-      SnackbarType.success => (_pick(AppColors.success), _pick(AppColors.onSuccess), Icons.check_circle_outline),
-      SnackbarType.error => (_pick(AppColors.error), _pick(AppColors.onError), Icons.error_outline),
-      SnackbarType.warning => (_pick(AppColors.warning), _pick(AppColors.onWarning), Icons.warning_amber_outlined),
-      SnackbarType.info => (_pick(AppColors.info), _pick(AppColors.onInfo), Icons.info_outline),
+      SnackbarType.success => (
+        _pick(AppColors.success),
+        _pick(AppColors.onSuccess),
+        Icons.check_circle_outline,
+      ),
+      SnackbarType.error => (
+        _pick(AppColors.error),
+        _pick(AppColors.onError),
+        Icons.error_outline,
+      ),
+      SnackbarType.warning => (
+        _pick(AppColors.warning),
+        _pick(AppColors.onWarning),
+        Icons.warning_amber_outlined,
+      ),
+      SnackbarType.info => (
+        _pick(AppColors.info),
+        _pick(AppColors.onInfo),
+        Icons.info_outline,
+      ),
     };
 
     // Long enough to wrap onto several lines next to an action.
     final actionBelow = onAction != null && message.length > 32;
     final actionButton = onAction == null
         ? null
-        : TextButton(
+        : legacy.TextButton(
             onPressed: () {
               Get.closeCurrentSnackbar();
               onAction();
             },
-            style: TextButton.styleFrom(
+            style: legacy.TextButton.styleFrom(
               foregroundColor: textColor,
               minimumSize: const Size(48, 48),
               padding: const EdgeInsets.symmetric(horizontal: 12),
             ),
-            child: Text(actionLabel ?? '', style: TextStyle(color: textColor, fontWeight: FontWeight.w700)),
+            child: Text(
+              actionLabel ?? '',
+              style: TextStyle(color: textColor, fontWeight: FontWeight.w700),
+            ),
           );
 
     final context = rootContext;
-    final overNav = context != null && Get.currentRoute == AppRoutes.appShell && ScreenUtils.of(context).isCompact;
+    final overNav =
+        context != null &&
+        Get.currentRoute == AppRoutes.appShell &&
+        ScreenUtils.of(context).isCompact;
 
     Get.snackbar(
       title ?? '',
@@ -71,7 +92,12 @@ class CustomSnackbar {
       icon: Icon(icon, color: textColor),
       duration: duration,
       // The nav bar grows with text size (scaledExtent), so must the gap.
-      margin: EdgeInsets.fromLTRB(16, 16, 16, 16 + (overNav ? context.scaledExtent(_bottomNavHeight) : 0)),
+      margin: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        16 + (overNav ? context.scaledExtent(_bottomNavHeight) : 0),
+      ),
       borderRadius: 12,
       isDismissible: true,
       dismissDirection: DismissDirection.horizontal,
@@ -88,29 +114,39 @@ class CustomSnackbar {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(message, style: TextStyle(color: textColor, fontSize: 14, height: 1.35)),
+                Text(
+                  message,
+                  style: TextStyle(
+                    color: textColor,
+                    fontSize: 14,
+                    height: 1.35,
+                  ),
+                ),
                 const SizedBox(height: 4),
-                Align(alignment: AlignmentDirectional.centerEnd, child: actionButton),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: actionButton,
+                ),
               ],
             )
           : null,
       mainButton: onAction == null || actionBelow ? null : actionButton,
       snackbarStatus: (status) {
-        if (status == SnackbarStatus.CLOSED) {
-        }
+        if (status == SnackbarStatus.CLOSED) {}
       },
     );
   }
 
   static void success(String message, {String? title}) {
-    show(
-      title: title,
-      message: message,
-      type: SnackbarType.success,
-    );
+    show(title: title, message: message, type: SnackbarType.success);
   }
 
-  static void error(String message, {String? title, String? actionLabel, VoidCallback? onAction}) {
+  static void error(
+    String message, {
+    String? title,
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) {
     show(
       title: title,
       message: message,
@@ -121,19 +157,11 @@ class CustomSnackbar {
   }
 
   static void warning(String message, {String? title}) {
-    show(
-      title: title,
-      message: message,
-      type: SnackbarType.warning,
-    );
+    show(title: title, message: message, type: SnackbarType.warning);
   }
 
   static void info(String message, {String? title}) {
-    show(
-      title: title,
-      message: message,
-      type: SnackbarType.info,
-    );
+    show(title: title, message: message, type: SnackbarType.info);
   }
 
   static void showGlobalToast({

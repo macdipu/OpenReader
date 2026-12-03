@@ -58,9 +58,12 @@ class AppShellController extends GetxController with WidgetsBindingObserver {
   final IncomingIntentService _incomingIntentService;
   final StorageAccessService _storageAccess;
 
-  AppShellController({IncomingIntentService? incomingIntentService, StorageAccessService? storageAccess})
-      : _incomingIntentService = incomingIntentService ?? IncomingIntentService(),
-        _storageAccess = storageAccess ?? StorageAccessService.instance;
+  AppShellController({
+    IncomingIntentService? incomingIntentService,
+    StorageAccessService? storageAccess,
+  }) : _incomingIntentService =
+           incomingIntentService ?? IncomingIntentService(),
+       _storageAccess = storageAccess ?? StorageAccessService.instance;
 
   @override
   void onInit() {
@@ -82,7 +85,9 @@ class AppShellController extends GetxController with WidgetsBindingObserver {
     _openLaunchFiles();
     WidgetsBinding.instance.addObserver(this);
     // After the first frame, so the sheet has a navigator to open on.
-    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(AppUpdateService.instance.checkForUpdate()));
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => unawaited(AppUpdateService.instance.checkForUpdate()),
+    );
     // Wide windows bring back the tabs from the last session (enabled is set by the shell on its first build).
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!Get.isRegistered<WorkspaceController>()) return;
@@ -102,7 +107,9 @@ class AppShellController extends GetxController with WidgetsBindingObserver {
   final _accessRecheck = AccessRecheck();
 
   /// What the screens show (Home's view of access; true when it is not there yet).
-  bool get _shownAccess => !Get.isRegistered<HomeController>() || Get.find<HomeController>().hasAccess.value;
+  bool get _shownAccess =>
+      !Get.isRegistered<HomeController>() ||
+      Get.find<HomeController>().hasAccess.value;
 
   /// Checks at once and again over the next seconds (a grant can reach the app late), stopping when
   /// the result differs from what was shown before.
@@ -123,7 +130,8 @@ class AppShellController extends GetxController with WidgetsBindingObserver {
       // (on some phones the system page's toolbar arrow lands on the app-info page first): the
       // guidance the request flow would have shown comes here instead, once.
       onSettled: () {
-        if (StorageAccessAttempt.takeRecent()) showStorageAccessGuidance(_storageAccess);
+        if (StorageAccessAttempt.takeRecent())
+          showStorageAccessGuidance(_storageAccess);
       },
     );
   }
@@ -150,7 +158,8 @@ class AppShellController extends GetxController with WidgetsBindingObserver {
       // Not when the app was just launched to read a file.
       unawaited(maybePromptDefaultApp());
     }
-    if (PlatformInfo.isMacOS || PlatformInfo.isWindows) unawaited(_listenForForwardedFiles());
+    if (PlatformInfo.isMacOS || PlatformInfo.isWindows)
+      unawaited(_listenForForwardedFiles());
   }
 
   /// Files handed to the running app: macOS delivers "Open With" / double-clicked files as Apple
@@ -160,7 +169,9 @@ class AppShellController extends GetxController with WidgetsBindingObserver {
   Future<void> _listenForForwardedFiles() async {
     void open(List<String> paths) {
       if (paths.isEmpty) return;
-      final tabs = Get.isRegistered<WorkspaceController>() && Get.find<WorkspaceController>().enabled;
+      final tabs =
+          Get.isRegistered<WorkspaceController>() &&
+          Get.find<WorkspaceController>().enabled;
       for (final path in tabs ? paths : [paths.first]) {
         unawaited(_incomingIntentService.handlePath(path));
       }
@@ -180,7 +191,6 @@ class AppShellController extends GetxController with WidgetsBindingObserver {
     if (path != null) await _incomingIntentService.handlePath(path);
   }
 
-
   /// A file is being dragged over the window (desktop drop target, UX-34).
   final isDraggingFile = false.obs;
 
@@ -191,7 +201,8 @@ class AppShellController extends GetxController with WidgetsBindingObserver {
     isDraggingFile.value = false;
     if (paths.isEmpty) return;
     await _incomingIntentService.handlePath(paths.first);
-    if (paths.length > 1) CustomSnackbar.info('Opened the first of ${paths.length} files.');
+    if (paths.length > 1)
+      CustomSnackbar.info('Opened the first of ${paths.length} files.');
   }
 
   @override
@@ -209,7 +220,8 @@ class AppShellController extends GetxController with WidgetsBindingObserver {
       unawaited(Get.find<SettingsController>().reload());
     }
     // Home / Browse / Library replace the open documents on screen; the tabs stay open.
-    if (Get.isRegistered<WorkspaceController>()) Get.find<WorkspaceController>().hide();
+    if (Get.isRegistered<WorkspaceController>())
+      Get.find<WorkspaceController>().hide();
     // Belt-and-suspenders reload on tab select: verified on a real device
     // that FavoritesController's own `ever(...favoriteIds...)` reactive
     // subscription (favorites_controller.dart) does not reliably pick up a

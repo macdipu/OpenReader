@@ -53,25 +53,37 @@ void main() {
     expect(repository.indexed?.path, file.path);
   });
 
-  test('falls back to the MIME type when the filename has no usable extension', () async {
-    final file = File(p.join(root.path, 'file_1700000000000.null'));
-    await file.writeAsBytes([1, 2]);
+  test(
+    'falls back to the MIME type when the filename has no usable extension',
+    () async {
+      final file = File(p.join(root.path, 'file_1700000000000.null'));
+      await file.writeAsBytes([1, 2]);
 
-    final resolution = await resolver.resolve(file.path, mimeType: 'text/markdown');
+      final resolution = await resolver.resolve(
+        file.path,
+        mimeType: 'text/markdown',
+      );
 
-    expect(resolution.outcome, IncomingDocumentOutcome.success);
-    expect(resolution.document?.category, DocumentCategory.text);
-    expect(resolution.document?.extension, 'md');
-  });
+      expect(resolution.outcome, IncomingDocumentOutcome.success);
+      expect(resolution.document?.category, DocumentCategory.text);
+      expect(resolution.document?.extension, 'md');
+    },
+  );
 
-  test('an unknown extension with an unknown MIME type is unsupported', () async {
-    final file = File(p.join(root.path, 'blob.bin'));
-    await file.writeAsBytes([1]);
+  test(
+    'an unknown extension with an unknown MIME type is unsupported',
+    () async {
+      final file = File(p.join(root.path, 'blob.bin'));
+      await file.writeAsBytes([1]);
 
-    final resolution = await resolver.resolve(file.path, mimeType: 'application/octet-stream');
+      final resolution = await resolver.resolve(
+        file.path,
+        mimeType: 'application/octet-stream',
+      );
 
-    expect(resolution.outcome, IncomingDocumentOutcome.unsupported);
-  });
+      expect(resolution.outcome, IncomingDocumentOutcome.unsupported);
+    },
+  );
 
   test('extension matching is case-insensitive', () async {
     final file = File(p.join(root.path, 'SHARED.XLSX'));
@@ -93,28 +105,34 @@ void main() {
     expect(repository.indexed, isNull);
   });
 
-  test('accepts PowerPoint (.pptx) now that it has a reader (CR-OPENREADER-PPTX)', () async {
-    final file = File(p.join(root.path, 'deck.pptx'));
-    await file.writeAsBytes([1]);
+  test(
+    'accepts PowerPoint (.pptx) now that it has a reader (CR-OPENREADER-PPTX)',
+    () async {
+      final file = File(p.join(root.path, 'deck.pptx'));
+      await file.writeAsBytes([1]);
 
-    final resolution = await resolver.resolve(file.path);
+      final resolution = await resolver.resolve(file.path);
 
-    expect(resolution.outcome, IncomingDocumentOutcome.success);
-    expect(resolution.document?.category, DocumentCategory.powerpoint);
-  });
+      expect(resolution.outcome, IncomingDocumentOutcome.success);
+      expect(resolution.document?.category, DocumentCategory.powerpoint);
+    },
+  );
 
-  test('a .pptx shared without an extension is recognized by its MIME type', () async {
-    final file = File(p.join(root.path, 'shared'));
-    await file.writeAsBytes([1]);
+  test(
+    'a .pptx shared without an extension is recognized by its MIME type',
+    () async {
+      final file = File(p.join(root.path, 'shared'));
+      await file.writeAsBytes([1]);
 
-    final resolution = await resolver.resolve(
-      file.path,
-      mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-    );
+      final resolution = await resolver.resolve(
+        file.path,
+        mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      );
 
-    expect(resolution.outcome, IncomingDocumentOutcome.success);
-    expect(resolution.document?.category, DocumentCategory.powerpoint);
-  });
+      expect(resolution.outcome, IncomingDocumentOutcome.success);
+      expect(resolution.document?.category, DocumentCategory.powerpoint);
+    },
+  );
 
   test('rejects legacy binary .ppt, which the reader cannot parse', () async {
     final file = File(p.join(root.path, 'deck.ppt'));
@@ -126,12 +144,17 @@ void main() {
     expect(repository.indexed, isNull);
   });
 
-  test('reports inaccessible for a path that does not exist, without indexing', () async {
-    final resolution = await resolver.resolve(p.join(root.path, 'missing.pdf'));
+  test(
+    'reports inaccessible for a path that does not exist, without indexing',
+    () async {
+      final resolution = await resolver.resolve(
+        p.join(root.path, 'missing.pdf'),
+      );
 
-    expect(resolution.outcome, IncomingDocumentOutcome.inaccessible);
-    expect(repository.indexed, isNull);
-  });
+      expect(resolution.outcome, IncomingDocumentOutcome.inaccessible);
+      expect(repository.indexed, isNull);
+    },
+  );
 
   test('reports inaccessible when indexing itself fails', () async {
     repository.failIndexing = true;
@@ -148,21 +171,35 @@ void main() {
     test('reads the extension of a content:// URI that carries a query string', () {
       // Messenger-style URI: without stripping the query this used to be
       // "pdf?s=1", which made a valid PDF look unsupported.
-      const uri = 'content://com.facebook.orca.securefileprovider/temp/DSE%20Candle%20Desk.pdf?s=1';
+      const uri =
+          'content://com.facebook.orca.securefileprovider/temp/DSE%20Candle%20Desk.pdf?s=1';
 
       expect(IncomingDocumentResolver.extensionOf(uri), 'pdf');
     });
 
     test('ignores fragments and normalizes case', () {
-      expect(IncomingDocumentResolver.extensionOf('content://provider/doc.DOCX#page=2'), 'docx');
+      expect(
+        IncomingDocumentResolver.extensionOf(
+          'content://provider/doc.DOCX#page=2',
+        ),
+        'docx',
+      );
     });
 
     test('still reads a plain file path', () {
-      expect(IncomingDocumentResolver.extensionOf('/storage/emulated/0/Download/report.PDF'), 'pdf');
+      expect(
+        IncomingDocumentResolver.extensionOf(
+          '/storage/emulated/0/Download/report.PDF',
+        ),
+        'pdf',
+      );
     });
 
     test('returns empty for a path without an extension', () {
-      expect(IncomingDocumentResolver.extensionOf('content://provider/12345'), '');
+      expect(
+        IncomingDocumentResolver.extensionOf('content://provider/12345'),
+        '',
+      );
     });
   });
 }

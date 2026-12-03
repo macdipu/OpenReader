@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Keeps a document-loading failure visible after the transient snackbar ends.
 class DocumentLoadErrorView extends StatelessWidget {

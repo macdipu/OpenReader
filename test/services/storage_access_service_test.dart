@@ -25,60 +25,73 @@ void main() {
     calls = [];
     requested = [];
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
-      calls.add(call.method);
-      switch (call.method) {
-        case 'checkPermissionStatus':
-          return statuses[call.arguments as int] ?? denied;
-        case 'requestPermissions':
-          final ids = (call.arguments as List).cast<int>();
-          requested.addAll(ids);
-          return {
-            for (final id in ids) id: statuses[id] = onRequest[id] ?? statuses[id] ?? denied,
-          };
-        default:
-          return true;
-      }
-    });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          calls.add(call.method);
+          switch (call.method) {
+            case 'checkPermissionStatus':
+              return statuses[call.arguments as int] ?? denied;
+            case 'requestPermissions':
+              final ids = (call.arguments as List).cast<int>();
+              requested.addAll(ids);
+              return {
+                for (final id in ids)
+                  id: statuses[id] = onRequest[id] ?? statuses[id] ?? denied,
+              };
+            default:
+              return true;
+          }
+        });
   });
 
   tearDown(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null);
     debugDefaultTargetPlatformOverride = null;
   });
 
-  StorageAccessService at(int? sdk) => StorageAccessService.test(() async => sdk);
+  StorageAccessService at(int? sdk) =>
+      StorageAccessService.test(() async => sdk);
 
   group('API 30 and 33: All files access only', () {
     for (final sdk in [30, 33, null]) {
-      test('sdk $sdk: the old storage permission does not count as access', () async {
-        statuses[storage] = granted;
-        final svc = at(sdk);
-        expect(await svc.hasAccess(), isFalse);
-        expect(await svc.state(), StorageAccessState.notAllowed);
-      });
+      test(
+        'sdk $sdk: the old storage permission does not count as access',
+        () async {
+          statuses[storage] = granted;
+          final svc = at(sdk);
+          expect(await svc.hasAccess(), isFalse);
+          expect(await svc.state(), StorageAccessState.notAllowed);
+        },
+      );
 
       test('sdk $sdk: All files access granted is allowed', () async {
         statuses[manage] = granted;
         expect(await at(sdk).state(), StorageAccessState.allowed);
       });
 
-      test('sdk $sdk: a permanently denied old permission never reads as blocked', () async {
-        statuses[storage] = permanentlyDenied;
-        statuses[manage] = permanentlyDenied;
-        final svc = at(sdk);
-        expect(await svc.isPermanentlyDenied(), isFalse);
-        expect(await svc.state(), StorageAccessState.notAllowed);
-      });
+      test(
+        'sdk $sdk: a permanently denied old permission never reads as blocked',
+        () async {
+          statuses[storage] = permanentlyDenied;
+          statuses[manage] = permanentlyDenied;
+          final svc = at(sdk);
+          expect(await svc.isPermanentlyDenied(), isFalse);
+          expect(await svc.state(), StorageAccessState.notAllowed);
+        },
+      );
 
-      test('sdk $sdk: asking opens All files access and never requests the legacy permission', () async {
-        final svc = at(sdk);
-        expect(await svc.requestOrOpenSettings(), isFalse);
-        expect(requested, [manage]);
-        expect(requested, isNot(contains(storage)));
-        expect(await svc.requestAccess(), isFalse);
-        expect(requested, [manage, manage]);
-      });
+      test(
+        'sdk $sdk: asking opens All files access and never requests the legacy permission',
+        () async {
+          final svc = at(sdk);
+          expect(await svc.requestOrOpenSettings(), isFalse);
+          expect(requested, [manage]);
+          expect(requested, isNot(contains(storage)));
+          expect(await svc.requestAccess(), isFalse);
+          expect(requested, [manage, manage]);
+        },
+      );
 
       test('sdk $sdk: a grant made on the page is reported', () async {
         onRequest[manage] = granted;
@@ -100,11 +113,14 @@ void main() {
       expect(await at(29).state(), StorageAccessState.allowed);
     });
 
-    test('storage denied is not allowed; permanently denied is blocked', () async {
-      expect(await at(29).state(), StorageAccessState.notAllowed);
-      statuses[storage] = permanentlyDenied;
-      expect(await at(29).state(), StorageAccessState.blocked);
-    });
+    test(
+      'storage denied is not allowed; permanently denied is blocked',
+      () async {
+        expect(await at(29).state(), StorageAccessState.notAllowed);
+        statuses[storage] = permanentlyDenied;
+        expect(await at(29).state(), StorageAccessState.blocked);
+      },
+    );
 
     test('asking requests the storage permission', () async {
       onRequest[storage] = granted;
@@ -136,12 +152,18 @@ void main() {
       final level = <int?>[null, 29];
       final svc = StorageAccessService.test(() async => level.removeAt(0));
       statuses[storage] = granted;
-      expect(await svc.hasAccess(), isFalse, reason: 'unknown behaves as API 30+');
+      expect(
+        await svc.hasAccess(),
+        isFalse,
+        reason: 'unknown behaves as API 30+',
+      );
       expect(await svc.hasAccess(), isTrue, reason: 'read again, now API 29');
     });
 
     test('a failing reader is treated as unreadable', () async {
-      final svc = StorageAccessService.test(() async => throw PlatformException(code: 'x'));
+      final svc = StorageAccessService.test(
+        () async => throw PlatformException(code: 'x'),
+      );
       expect(await svc.androidSdkInt(), isNull);
     });
 

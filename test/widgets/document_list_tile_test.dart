@@ -1,7 +1,7 @@
 import 'package:openreader/core/domain/models/document_category.dart';
 import 'package:openreader/core/domain/models/document_model.dart';
 import 'package:openreader/core/presentation/widgets/document/document_list_tile.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final sample = DocumentModel(
@@ -43,20 +43,25 @@ void main() {
     );
   }
 
-  testWidgets('hides Share/File Information/Open With/Remove when their callback is null', (tester) async {
-    await pumpTile(tester, tileWith());
-    await openMenu(tester);
+  testWidgets(
+    'hides Share/File Information/Open With/Remove when their callback is null',
+    (tester) async {
+      await pumpTile(tester, tileWith());
+      await openMenu(tester);
 
-    expect(find.text('Share'), findsNothing);
-    expect(find.text('File Information'), findsNothing);
-    expect(find.text('Open With'), findsNothing);
-    expect(find.text('Remove from Recent'), findsNothing);
-    // Favorite is a dedicated star icon button (not a menu item) and is
-    // always shown regardless of the other callbacks.
-    expect(find.byIcon(Icons.star_outline_rounded), findsOneWidget);
-  });
+      expect(find.text('Share'), findsNothing);
+      expect(find.text('File Information'), findsNothing);
+      expect(find.text('Open With'), findsNothing);
+      expect(find.text('Remove from Recent'), findsNothing);
+      // Favorite is a dedicated star icon button (not a menu item) and is
+      // always shown regardless of the other callbacks.
+      expect(find.byIcon(Icons.star_outline_rounded), findsOneWidget);
+    },
+  );
 
-  testWidgets('shows Share only when onShare is provided and invokes it', (tester) async {
+  testWidgets('shows Share only when onShare is provided and invokes it', (
+    tester,
+  ) async {
     var tapped = false;
     await pumpTile(tester, tileWith(onShare: () => tapped = true));
     await openMenu(tester);
@@ -69,50 +74,67 @@ void main() {
     expect(tapped, isTrue);
   });
 
-  testWidgets('shows File Information only when onShowInfo is provided and invokes it', (tester) async {
-    var tapped = false;
-    await pumpTile(tester, tileWith(onShowInfo: () => tapped = true));
-    await openMenu(tester);
-    expect(find.text('File Information'), findsOneWidget);
-    expect(find.text('Share'), findsNothing);
+  testWidgets(
+    'shows File Information only when onShowInfo is provided and invokes it',
+    (tester) async {
+      var tapped = false;
+      await pumpTile(tester, tileWith(onShowInfo: () => tapped = true));
+      await openMenu(tester);
+      expect(find.text('File Information'), findsOneWidget);
+      expect(find.text('Share'), findsNothing);
 
-    await tester.tap(find.text('File Information'));
-    await tester.pumpAndSettle();
-    expect(tapped, isTrue);
-  });
+      await tester.tap(find.text('File Information'));
+      await tester.pumpAndSettle();
+      expect(tapped, isTrue);
+    },
+  );
 
-  testWidgets('shows Open With only when onOpenWith is provided and invokes it', (tester) async {
-    var tapped = false;
-    await pumpTile(tester, tileWith(onOpenWith: () => tapped = true));
-    await openMenu(tester);
-    expect(find.text('Open With'), findsOneWidget);
-    expect(find.text('Share'), findsNothing);
+  testWidgets(
+    'shows Open With only when onOpenWith is provided and invokes it',
+    (tester) async {
+      var tapped = false;
+      await pumpTile(tester, tileWith(onOpenWith: () => tapped = true));
+      await openMenu(tester);
+      expect(find.text('Open With'), findsOneWidget);
+      expect(find.text('Share'), findsNothing);
 
-    await tester.tap(find.text('Open With'));
-    await tester.pumpAndSettle();
-    expect(tapped, isTrue);
-  });
+      await tester.tap(find.text('Open With'));
+      await tester.pumpAndSettle();
+      expect(tapped, isTrue);
+    },
+  );
 
-  testWidgets('shows Remove from Recent only when onRemoveFromRecent is provided and invokes it', (tester) async {
-    var tapped = false;
-    await pumpTile(tester, tileWith(onRemoveFromRecent: () => tapped = true));
-    await openMenu(tester);
-    expect(find.text('Remove from Recent'), findsOneWidget);
+  testWidgets(
+    'shows Remove from Recent only when onRemoveFromRecent is provided and invokes it',
+    (tester) async {
+      var tapped = false;
+      await pumpTile(tester, tileWith(onRemoveFromRecent: () => tapped = true));
+      await openMenu(tester);
+      expect(find.text('Remove from Recent'), findsOneWidget);
 
-    await tester.tap(find.text('Remove from Recent'));
-    await tester.pumpAndSettle();
-    expect(tapped, isTrue);
-  });
+      await tester.tap(find.text('Remove from Recent'));
+      await tester.pumpAndSettle();
+      expect(tapped, isTrue);
+    },
+  );
 
-  testWidgets('shows all four actions together when all callbacks are provided', (tester) async {
-    await pumpTile(
-      tester,
-      tileWith(onShare: () {}, onShowInfo: () {}, onOpenWith: () {}, onRemoveFromRecent: () {}),
-    );
-    await openMenu(tester);
-    expect(find.text('Share'), findsOneWidget);
-    expect(find.text('File Information'), findsOneWidget);
-    expect(find.text('Open With'), findsOneWidget);
-    expect(find.text('Remove from Recent'), findsOneWidget);
-  });
+  testWidgets(
+    'shows all four actions together when all callbacks are provided',
+    (tester) async {
+      await pumpTile(
+        tester,
+        tileWith(
+          onShare: () {},
+          onShowInfo: () {},
+          onOpenWith: () {},
+          onRemoveFromRecent: () {},
+        ),
+      );
+      await openMenu(tester);
+      expect(find.text('Share'), findsOneWidget);
+      expect(find.text('File Information'), findsOneWidget);
+      expect(find.text('Open With'), findsOneWidget);
+      expect(find.text('Remove from Recent'), findsOneWidget);
+    },
+  );
 }

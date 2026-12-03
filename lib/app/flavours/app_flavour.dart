@@ -7,7 +7,7 @@ import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -21,7 +21,8 @@ Future<void> bootstrap(FutureOr<Widget> Function() builder) async {
     // errors like a failed layout show in logcat/the console instead of a
     // silently blank screen.
     if (kDebugMode) FlutterError.presentError(details);
-    if (crashReporting) FirebaseCrashlytics.instance.recordFlutterFatalError(details);
+    if (crashReporting)
+      FirebaseCrashlytics.instance.recordFlutterFatalError(details);
   };
 
   // Firebase starts in the background: the first frame (and a file opened from
@@ -43,7 +44,10 @@ Future<void> bootstrap(FutureOr<Widget> Function() builder) async {
   await _initialize();
   // Date symbols for the supported locales only (en, bn): formatDocumentDate.
   // Loading every locale's symbols is slow and nothing else is used.
-  await Future.wait([initializeDateFormatting('en'), initializeDateFormatting('bn')]);
+  await Future.wait([
+    initializeDateFormatting('en'),
+    initializeDateFormatting('bn'),
+  ]);
   runApp(await builder());
 }
 
@@ -54,8 +58,12 @@ Future<void> bootstrap(FutureOr<Widget> Function() builder) async {
 Future<bool> _initFirebase() async {
   if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return false;
   try {
-    await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-    await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(!kDebugMode);
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(
+      !kDebugMode,
+    );
     await FirebaseAnalytics.instance.setAnalyticsCollectionEnabled(!kDebugMode);
     return true;
   } catch (e, s) {
@@ -82,10 +90,13 @@ Future<void> _initDesktopDatabase() async {
   sqfliteFfiInit();
   databaseFactory = databaseFactoryFfi;
   try {
-    final dir = Directory(p.join((await getApplicationSupportDirectory()).path, 'databases'));
+    final dir = Directory(
+      p.join((await getApplicationSupportDirectory()).path, 'databases'),
+    );
     await dir.create(recursive: true);
     const rel = ['.dart_tool', 'sqflite_common_ffi', 'databases'];
-    final home = Platform.environment['HOME'] ?? Platform.environment['USERPROFILE'];
+    final home =
+        Platform.environment['HOME'] ?? Platform.environment['USERPROFILE'];
     final legacyDirs = <String>{
       await databaseFactoryFfi.getDatabasesPath(),
       p.joinAll([p.dirname(Platform.resolvedExecutable), ...rel]),

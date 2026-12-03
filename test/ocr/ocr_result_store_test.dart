@@ -42,11 +42,17 @@ void main() {
   late Directory temporary;
   late AppDatabase database;
   late OcrResultStore store;
-  const lines = [PdfOcrLine('Scanned বাংলা words', Rect.fromLTWH(1, 2, 300, 40)), PdfOcrLine('second', Rect.fromLTRB(5, 60, 90, 80))];
+  const lines = [
+    PdfOcrLine('Scanned বাংলা words', Rect.fromLTWH(1, 2, 300, 40)),
+    PdfOcrLine('second', Rect.fromLTRB(5, 60, 90, 80)),
+  ];
 
   setUp(() async {
     temporary = await Directory.systemTemp.createTemp('openreader-ocr-store-');
-    database = AppDatabase(factory: databaseFactoryFfi, path: p.join(temporary.path, 'index.db'));
+    database = AppDatabase(
+      factory: databaseFactoryFfi,
+      path: p.join(temporary.path, 'index.db'),
+    );
     store = OcrResultStore(appDatabase: database);
     await index(database, doc());
   });
@@ -56,19 +62,31 @@ void main() {
   });
 
   group('OcrResultStore', () {
-    test('what was read comes back, page by page, text and boxes intact', () async {
-      await store.save(doc(), 3, lines);
-      await store.save(doc(), 5, const []);
-      final loaded = await store.load(doc());
-      expect(loaded.keys, unorderedEquals([3, 5]));
-      expect(loaded[3]!.map((l) => l.text), ['Scanned বাংলা words', 'second']);
-      expect(loaded[3]![0].rect, const Rect.fromLTWH(1, 2, 300, 40));
-      expect(loaded[5], isEmpty, reason: 'a page with no text is remembered too');
-    });
+    test(
+      'what was read comes back, page by page, text and boxes intact',
+      () async {
+        await store.save(doc(), 3, lines);
+        await store.save(doc(), 5, const []);
+        final loaded = await store.load(doc());
+        expect(loaded.keys, unorderedEquals([3, 5]));
+        expect(loaded[3]!.map((l) => l.text), [
+          'Scanned বাংলা words',
+          'second',
+        ]);
+        expect(loaded[3]![0].rect, const Rect.fromLTWH(1, 2, 300, 40));
+        expect(
+          loaded[5],
+          isEmpty,
+          reason: 'a page with no text is remembered too',
+        );
+      },
+    );
 
     test('reading a page again replaces it', () async {
       await store.save(doc(), 3, lines);
-      await store.save(doc(), 3, const [PdfOcrLine('new', Rect.fromLTWH(0, 0, 1, 1))]);
+      await store.save(doc(), 3, const [
+        PdfOcrLine('new', Rect.fromLTWH(0, 0, 1, 1)),
+      ]);
       expect((await store.load(doc()))[3]!.single.text, 'new');
     });
 
@@ -76,14 +94,24 @@ void main() {
       await store.save(doc(), 3, lines);
       expect(await store.load(doc(size: 11)), isEmpty);
       expect(await store.load(doc(modified: 2)), isEmpty);
-      expect(await store.load(doc()), isEmpty, reason: 'the stale rows were dropped');
+      expect(
+        await store.load(doc()),
+        isEmpty,
+        reason: 'the stale rows were dropped',
+      );
     });
 
     test('another document has its own', () async {
       await store.save(doc(), 3, lines);
       final other = DocumentModel(
-        id: '/b.pdf', path: '/b.pdf', displayName: 'b.pdf', extension: 'pdf', category: DocumentCategory.pdf,
-        sizeBytes: 10, modifiedAt: DateTime.fromMillisecondsSinceEpoch(1), lastSeenAt: DateTime.fromMillisecondsSinceEpoch(1),
+        id: '/b.pdf',
+        path: '/b.pdf',
+        displayName: 'b.pdf',
+        extension: 'pdf',
+        category: DocumentCategory.pdf,
+        sizeBytes: 10,
+        modifiedAt: DateTime.fromMillisecondsSinceEpoch(1),
+        lastSeenAt: DateTime.fromMillisecondsSinceEpoch(1),
       );
       expect(await store.load(other), isEmpty);
     });
@@ -123,8 +151,14 @@ void main() {
   });
 
   group('ocrPagesInRange', () {
-    test('gives the pages, from 0', () => expect(ocrPagesInRange('2', '4', 10), [1, 2, 3]));
-    test('a last page past the end stops at the end', () => expect(ocrPagesInRange('9', '20', 10), [8, 9]));
+    test(
+      'gives the pages, from 0',
+      () => expect(ocrPagesInRange('2', '4', 10), [1, 2, 3]),
+    );
+    test(
+      'a last page past the end stops at the end',
+      () => expect(ocrPagesInRange('9', '20', 10), [8, 9]),
+    );
     test('one page', () => expect(ocrPagesInRange(' 3 ', '3', 10), [2]));
     test('not a range', () {
       expect(ocrPagesInRange('', '4', 10), isNull);

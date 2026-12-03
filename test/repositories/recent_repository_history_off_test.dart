@@ -30,13 +30,23 @@ void main() {
   );
 
   Future<void> retention(int? days) async {
-    SharedPreferences.setMockInitialValues({if (days != null) 'app_settings:history_retention_days': days});
-    recents = RecentRepositoryImpl(appDatabase: database, settings: AppSettingsRepositoryImpl());
+    SharedPreferences.setMockInitialValues({
+      if (days != null) 'app_settings:history_retention_days': days,
+    });
+    recents = RecentRepositoryImpl(
+      appDatabase: database,
+      settings: AppSettingsRepositoryImpl(),
+    );
   }
 
   setUp(() async {
-    temporary = await Directory.systemTemp.createTemp('openreader-history-off-');
-    database = AppDatabase(factory: databaseFactoryFfi, path: p.join(temporary.path, 'index.db'));
+    temporary = await Directory.systemTemp.createTemp(
+      'openreader-history-off-',
+    );
+    database = AppDatabase(
+      factory: databaseFactoryFfi,
+      path: p.join(temporary.path, 'index.db'),
+    );
     await DocumentRepositoryImpl(appDatabase: database).indexDocument(doc);
   });
   tearDown(() async {
@@ -44,36 +54,49 @@ void main() {
     await temporary.delete(recursive: true);
   });
 
-  Future<int> count() async => (await recents.getRecents()).fold((_) => -1, (r) => r.length);
+  Future<int> count() async =>
+      (await recents.getRecents()).fold((_) => -1, (r) => r.length);
 
   test('markOpened and touch record nothing when history is Off', () async {
     await retention(0);
     await recents.markOpened(doc.id, readingPosition: {'page_number': 4});
     await recents.touch(doc.id);
     expect(await count(), 0);
-    expect((await recents.getPosition(doc.id)).getOrElse(() => {'x': 1}), isEmpty);
+    expect(
+      (await recents.getPosition(doc.id)).getOrElse(() => {'x': 1}),
+      isEmpty,
+    );
   });
 
   test('markOpened and touch record when history is on', () async {
     await retention(30);
     await recents.markOpened(doc.id, readingPosition: {'page_number': 4});
     expect(await count(), 1);
-    expect((await recents.getPosition(doc.id)).getOrElse(() => {}), {'page_number': 4});
+    expect((await recents.getPosition(doc.id)).getOrElse(() => {}), {
+      'page_number': 4,
+    });
     await recents.touch(doc.id);
     expect(await count(), 1);
   });
 
-  test('Off leaves existing rows alone; removeOlderThan deletes only older ones', () async {
-    await retention(null);
-    await recents.markOpened(doc.id, readingPosition: {'page_number': 2});
-    await retention(0);
-    await recents.markOpened(doc.id, readingPosition: {'page_number': 9});
-    expect((await recents.getPosition(doc.id)).getOrElse(() => {}), {'page_number': 2}, reason: 'not overwritten');
-    expect(await count(), 1);
+  test(
+    'Off leaves existing rows alone; removeOlderThan deletes only older ones',
+    () async {
+      await retention(null);
+      await recents.markOpened(doc.id, readingPosition: {'page_number': 2});
+      await retention(0);
+      await recents.markOpened(doc.id, readingPosition: {'page_number': 9});
+      expect((await recents.getPosition(doc.id)).getOrElse(() => {}), {
+        'page_number': 2,
+      }, reason: 'not overwritten');
+      expect(await count(), 1);
 
-    await recents.removeOlderThan(DateTime.fromMillisecondsSinceEpoch(1));
-    expect(await count(), 1, reason: 'cutoff before the row');
-    await recents.removeOlderThan(DateTime.now().add(const Duration(days: 1)));
-    expect(await count(), 0);
-  });
+      await recents.removeOlderThan(DateTime.fromMillisecondsSinceEpoch(1));
+      expect(await count(), 1, reason: 'cutoff before the row');
+      await recents.removeOlderThan(
+        DateTime.now().add(const Duration(days: 1)),
+      );
+      expect(await count(), 0);
+    },
+  );
 }

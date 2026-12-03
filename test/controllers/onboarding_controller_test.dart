@@ -1,10 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:openreader/core/domain/repositories/app_settings_repository.dart';
 import 'package:openreader/features/onboarding/presentation/onboarding_controller.dart';
 import 'package:openreader/res/routes/app_routes.dart';
 import 'package:openreader/services/utilities/storage_access_service.dart';
+
+import '../helpers/test_get_app.dart';
 
 class _Access implements StorageAccessService {
   bool granted = false;
@@ -50,29 +52,45 @@ void main() {
   tearDown(Get.reset);
 
   Future<void> pumpApp(WidgetTester tester) async {
-    controller = OnboardingController(storageAccess: access, settingsRepository: settings);
-    await tester.pumpWidget(GetMaterialApp(
-      initialRoute: '/',
-      getPages: [
-        GetPage(name: '/', page: () => const Scaffold(body: Text('onboarding'))),
-        GetPage(name: AppRoutes.appShell, page: () => const Scaffold(body: Text('shell'))),
-      ],
-    ));
+    controller = OnboardingController(
+      storageAccess: access,
+      settingsRepository: settings,
+    );
+    await tester.pumpWidget(
+      TestGetApp(
+        initialRoute: '/',
+        getPages: [
+          GetPage(
+            name: '/',
+            page: () => const Scaffold(body: Text('onboarding')),
+          ),
+          GetPage(
+            name: AppRoutes.appShell,
+            page: () => const Scaffold(body: Text('shell')),
+          ),
+        ],
+      ),
+    );
     Get.put(controller);
   }
 
-  testWidgets('a grant that reaches the app after the OS page finishes onboarding (A-12)', (tester) async {
-    await pumpApp(tester);
-    await controller.allowAccess();
-    expect(controller.status.value, OnboardingStatus.denied);
-    access.granted = true;
-    await tester.pump(const Duration(milliseconds: 700));
-    await tester.pumpAndSettle();
-    expect(settings.complete, isTrue);
-    expect(find.text('shell'), findsOneWidget);
-  });
+  testWidgets(
+    'a grant that reaches the app after the OS page finishes onboarding (A-12)',
+    (tester) async {
+      await pumpApp(tester);
+      await controller.allowAccess();
+      expect(controller.status.value, OnboardingStatus.denied);
+      access.granted = true;
+      await tester.pump(const Duration(milliseconds: 700));
+      await tester.pumpAndSettle();
+      expect(settings.complete, isTrue);
+      expect(find.text('shell'), findsOneWidget);
+    },
+  );
 
-  testWidgets('coming back to the app re-checks over a few seconds', (tester) async {
+  testWidgets('coming back to the app re-checks over a few seconds', (
+    tester,
+  ) async {
     await pumpApp(tester);
     await controller.allowAccess();
     await tester.pump(const Duration(seconds: 4));
@@ -87,7 +105,9 @@ void main() {
     expect(settings.complete, isTrue);
   });
 
-  testWidgets('without a grant it keeps the denied screen and stops checking', (tester) async {
+  testWidgets('without a grant it keeps the denied screen and stops checking', (
+    tester,
+  ) async {
     await pumpApp(tester);
     await controller.allowAccess();
     await tester.pump(const Duration(seconds: 4));

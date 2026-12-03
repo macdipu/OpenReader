@@ -1,5 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
+
+import '../../../app/views/material_ui_host.dart';
 import '../../data/repositories/app_settings_repository_impl.dart';
 import '../../domain/models/theme_mode_enum.dart';
 import '../../domain/repositories/app_settings_repository.dart';
@@ -37,7 +39,7 @@ class ThemeController extends GetxController {
   Future<void> changeThemeMode(ThemeMode mode) async {
     try {
       _themeMode.value = mode;
-      Get.changeThemeMode(mode);
+      Get.changeThemeMode(MaterialUiHost.legacyMode(mode));
 
       final appThemeMode = _convertToAppThemeMode(mode);
       await _settingsRepository.setThemeMode(appThemeMode);
@@ -112,4 +114,3 @@ class ThemeController extends GetxController {
     }
   }
 }
-
