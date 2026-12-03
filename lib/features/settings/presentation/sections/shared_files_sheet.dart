@@ -15,13 +15,13 @@ class SharedFilesSheet extends StatelessWidget {
   static const _titles = {
     SharedCopyAction.ask: 'Ask me each time',
     SharedCopyAction.keep: 'Keep in OpenReader',
-    SharedCopyAction.remove: 'Remove it',
+    SharedCopyAction.remove: "Don't keep",
   };
 
   static const _details = {
     SharedCopyAction.ask: 'Choose to keep it, save a copy or remove it.',
     SharedCopyAction.keep: 'Stays in Recents until you clear it.',
-    SharedCopyAction.remove: 'Deletes the copy and its Recents entry.',
+    SharedCopyAction.remove: 'Removes the copy and its Recents entry.',
   };
 
   @override

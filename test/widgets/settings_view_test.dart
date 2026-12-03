@@ -860,11 +860,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Ask me each time'), findsOneWidget);
       expect(find.text('Keep in OpenReader'), findsOneWidget);
-      expect(find.text('Remove it'), findsOneWidget);
+      expect(find.text("Don't keep"), findsOneWidget);
       expect(find.text('No copies stored'), findsOneWidget);
       expect(find.text('Nothing to clear'), findsOneWidget, reason: 'nothing stored, so Clear is off');
 
-      await tester.tap(find.text('Remove it'));
+      await tester.tap(find.text("Don't keep"));
       await tester.pumpAndSettle();
       await tester.runAsync(() async => expect(await repo.getSharedCopyAction(), SharedCopyAction.remove));
       await drain(tester);

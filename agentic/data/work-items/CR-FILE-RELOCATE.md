@@ -46,3 +46,9 @@ Verified on the Android emulator: content:// open copies to files/incoming; the 
 Windows: update cleanup tested against a fake entry in the real registry (stand-in uninstaller). macOS and Linux cleanup and iOS are covered only by tests of their pure logic; they need CI or a device.
 Not built (needs a decision): automatic finding of a moved file (MediaStore on Android, a bounded folder search on desktop).
 The harness scripts need Python, which is not installed on this machine, so no run was registered; record the run when the harness is available.
+
+## Follow-up: don't keep by default (user, 2026-12-03)
+"when it opens a file from temporary storage it always asks if it could keep a copy and by default keeps a copy, don't keep it by default; add an option do this always / don't show again", then "redesign it in better UX".
+- The exit sheet is redesigned: title "Keep a copy of this file?", file row, one sentence (the original stays in the other app), then **Don't keep** (filled, first) and **Keep** (outlined) side by side, a quiet "Save a copy to my device…", and a **Don't ask again** checkbox (applies to Keep or Don't keep, whichever is tapped; Save a copy is never remembered). The sheet is a `Material` so the checkbox ripple shows.
+- Dismissing the sheet (swipe, tap outside, Back) now means **Don't keep** (was Keep). The setting's default is still Ask; its "Remove it" option is renamed "Don't keep".
+- Unchanged: a copy left undecided because the app was killed stays protected like a kept one (nothing is deleted without an answer).
