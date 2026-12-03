@@ -517,7 +517,7 @@ packages:
     source: hosted
     version: "0.13.0"
   material_ui:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: material_ui
       sha256: a6b19012df437a356cbc01f8ea22a105e07194c47c9a6009da0032a0ce35c4ab
@@ -973,10 +973,10 @@ packages:
     dependency: "direct main"
     description:
       name: universal_document_viewer
-      sha256: b5313ca15823e1c288c3fe096f134ae7d8bf6d84a52e76c98e8865d52d9b481d
+      sha256: "11d7ad5526ae82c987353bc5e506cff526af1deab34e2d34e880585497e00147"
       url: "https://pub.dev"
     source: hosted
-    version: "0.4.0"
+    version: "0.5.0"
   universal_io:
     dependency: transitive
     description:
