@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:openreader/core/presentation/theme/color_schemes.dart';
 import 'text_theme.dart';

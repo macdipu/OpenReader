@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:openreader/core/presentation/theme/app_theme.dart';
@@ -7,6 +7,8 @@ import 'package:openreader/core/presentation/utils/storage_access_help.dart';
 import 'package:openreader/features/onboarding/presentation/onboarding_controller.dart';
 import 'package:openreader/features/onboarding/presentation/onboarding_view.dart';
 import 'package:openreader/services/utilities/storage_access_service.dart';
+
+import '../helpers/test_get_app.dart';
 
 String _text(StorageAccessHelp help) =>
     '${help.steps.map((s) => s.map((e) => e.text).join()).join('\n')}\n${help.manualPath ?? ''}';
@@ -42,12 +44,12 @@ void main() {
       'nokia': DeviceBrand.other,
     };
     cases.forEach((name, expected) {
-      test('$name -> $expected',
-          () => expect(DeviceBrand.fromNames(name, name), expected));
+      test(
+        '$name -> $expected',
+        () => expect(DeviceBrand.fromNames(name, name), expected),
+      );
     });
-    test(
-        'the brand wins when the maker is a generic one; unknown and null are stock',
-        () {
+    test('the brand wins when the maker is a generic one; unknown and null are stock', () {
       expect(DeviceBrand.fromNames('unknown', 'Redmi'), DeviceBrand.hyperos);
       expect(DeviceBrand.fromNames(null, null), DeviceBrand.other);
     });
@@ -59,11 +61,13 @@ void main() {
     test('caches the first answer and exposes it synchronously', () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       var reads = 0;
-      final service =
-          StorageAccessService.test(() async => 34, brandReader: () async {
-        reads++;
-        return DeviceBrand.samsung;
-      });
+      final service = StorageAccessService.test(
+        () async => 34,
+        brandReader: () async {
+          reads++;
+          return DeviceBrand.samsung;
+        },
+      );
       expect(service.cachedBrand, isNull);
       expect(await service.deviceBrand(), DeviceBrand.samsung);
       expect(await service.deviceBrand(), DeviceBrand.samsung);
@@ -74,11 +78,13 @@ void main() {
     test('a failing read gives other and is retried next time', () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       var fail = true;
-      final service =
-          StorageAccessService.test(() async => 34, brandReader: () async {
-        if (fail) throw StateError('no channel');
-        return DeviceBrand.vivo;
-      });
+      final service = StorageAccessService.test(
+        () async => 34,
+        brandReader: () async {
+          if (fail) throw StateError('no channel');
+          return DeviceBrand.vivo;
+        },
+      );
       expect(await service.deviceBrand(), DeviceBrand.other);
       expect(service.cachedBrand, isNull);
       fail = false;
@@ -87,8 +93,10 @@ void main() {
 
     test('off Android it is other without asking', () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      final service = StorageAccessService.test(() async => null,
-          brandReader: () async => DeviceBrand.samsung);
+      final service = StorageAccessService.test(
+        () async => null,
+        brandReader: () async => DeviceBrand.samsung,
+      );
       expect(await service.deviceBrand(), DeviceBrand.other);
     });
   });
@@ -97,7 +105,7 @@ void main() {
     const own = {
       DeviceBrand.samsung: [
         'Allow permission',
-        'Settings > Apps > Special access > All files access > OpenReader'
+        'Settings > Apps > Special access > All files access > OpenReader',
       ],
       DeviceBrand.coloros: [
         'Allow management of all files',
@@ -105,7 +113,7 @@ void main() {
       ],
       DeviceBrand.hyperos: [
         'Allow access to manage all files',
-        'Settings > Apps > Manage apps > OpenReader > Permissions'
+        'Settings > Apps > Manage apps > OpenReader > Permissions',
       ],
       DeviceBrand.vivo: [
         'Allow access to manage all files',
@@ -120,8 +128,9 @@ void main() {
     for (final brand in DeviceBrand.values) {
       for (final sdk in [29, 30, 34]) {
         test('$brand on sdk $sdk shows only its own lines', () {
-          final text =
-              _text(StorageAccessHelp.forDevice(brand: brand, sdk: sdk));
+          final text = _text(
+            StorageAccessHelp.forDevice(brand: brand, sdk: sdk),
+          );
           if (sdk == 29) {
             expect(text, 'Tap Allow on the Storage permission prompt.\n');
             return;
@@ -135,8 +144,11 @@ void main() {
             // A path or switch label that belongs only to another brand must be absent.
             for (final line in own[other]!) {
               if (!own[brand]!.contains(line))
-                expect(text, isNot(contains(line)),
-                    reason: '$other line "$line"');
+                expect(
+                  text,
+                  isNot(contains(line)),
+                  reason: '$other line "$line"',
+                );
             }
           }
         });
@@ -144,15 +156,19 @@ void main() {
     }
 
     test('an unreadable version counts as Android 11 or newer', () {
-      expect(StorageAccessHelp.forDevice(brand: DeviceBrand.other).steps.length,
-          3);
+      expect(
+        StorageAccessHelp.forDevice(brand: DeviceBrand.other).steps.length,
+        3,
+      );
     });
 
-    test('loadStorageAccessHelp never throws and falls back to stock',
-        () async {
-      final help = await loadStorageAccessHelp(_ThrowingAccess());
-      expect(_text(help), contains('Special app access'));
-    });
+    test(
+      'loadStorageAccessHelp never throws and falls back to stock',
+      () async {
+        final help = await loadStorageAccessHelp(_ThrowingAccess());
+        expect(_text(help), contains('Special app access'));
+      },
+    );
   });
 
   group('onboarding denied states', () {
@@ -160,43 +176,51 @@ void main() {
       for (final scale in [1.0, 2.0]) {
         for (final status in [
           OnboardingStatus.denied,
-          OnboardingStatus.permanentlyDenied
+          OnboardingStatus.permanentlyDenied,
         ]) {
           testWidgets(
-              '$brand $status at 360 px, text scale $scale: own steps, no overflow',
-              variant: TargetPlatformVariant.only(TargetPlatform.android),
-              (tester) async {
-            tester.view.physicalSize = const Size(360, 640);
-            tester.view.devicePixelRatio = 1;
-            addTearDown(tester.view.reset);
-            final controller =
-                OnboardingController(storageAccess: _Access(brand, 34));
-            Get.put(controller);
-            addTearDown(Get.reset);
-            controller.status.value = status;
-            await tester.pumpWidget(GetMaterialApp(
-              theme: AppTheme.lightTheme,
-              builder: (context, child) => MediaQuery(
-                  data: MediaQuery.of(context)
-                      .copyWith(textScaler: TextScaler.linear(scale)),
-                  child: child!),
-              home: const OnboardingView(),
-            ));
-            await tester.pumpAndSettle();
-            final help = StorageAccessHelp.forDevice(brand: brand, sdk: 34);
-            expect(find.text(help.manualPath!), findsOneWidget);
-            expect(find.text('Or find it yourself'), findsOneWidget);
-            expect(find.text('1'), findsOneWidget);
-            expect(find.text('3'), findsOneWidget);
-            expect(
-                find.textContaining(status == OnboardingStatus.denied
-                    ? 'Allow Access'
-                    : 'Open Settings'),
-                findsWidgets);
-            expect(find.text('Samsung One UI'), findsNothing);
-            expect(find.textContaining('vivo:'), findsNothing);
-            expect(tester.takeException(), isNull);
-          });
+            '$brand $status at 360 px, text scale $scale: own steps, no overflow',
+            variant: TargetPlatformVariant.only(TargetPlatform.android),
+            (tester) async {
+              tester.view.physicalSize = const Size(360, 640);
+              tester.view.devicePixelRatio = 1;
+              addTearDown(tester.view.reset);
+              final controller = OnboardingController(
+                storageAccess: _Access(brand, 34),
+              );
+              Get.put(controller);
+              addTearDown(Get.reset);
+              controller.status.value = status;
+              await tester.pumpWidget(
+                TestGetApp(
+                  theme: AppTheme.lightTheme,
+                  builder: (context, child) => MediaQuery(
+                    data: MediaQuery.of(context)
+                        .copyWith(textScaler: TextScaler.linear(scale)),
+                    child: child!,
+                  ),
+                  home: const OnboardingView(),
+                ),
+              );
+              await tester.pumpAndSettle();
+              final help = StorageAccessHelp.forDevice(brand: brand, sdk: 34);
+              expect(find.text(help.manualPath!), findsOneWidget);
+              expect(find.text('Or find it yourself'), findsOneWidget);
+              expect(find.text('1'), findsOneWidget);
+              expect(find.text('3'), findsOneWidget);
+              expect(
+                find.textContaining(
+                  status == OnboardingStatus.denied
+                      ? 'Allow Access'
+                      : 'Open Settings',
+                ),
+                findsWidgets,
+              );
+              expect(find.text('Samsung One UI'), findsNothing);
+              expect(find.textContaining('vivo:'), findsNothing);
+              expect(tester.takeException(), isNull);
+            },
+          );
         }
       }
     }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// What to read: the pages OCR should run on, from 0.
 enum OcrScopeKind { thisPage, allPages, range }

@@ -31,7 +31,11 @@ class FixtureMetadataService implements FileMetadataService {
   FileMetadata? result;
 
   @override
-  Future<FileMetadata?> read({required String path, required String extension, required DocumentCategory category}) async => result;
+  Future<FileMetadata?> read({
+    required String path,
+    required String extension,
+    required DocumentCategory category,
+  }) async => result;
 }
 
 void main() {
@@ -66,31 +70,40 @@ void main() {
 
   tearDown(() => Get.reset());
 
-  test('load() succeeds and exposes fresh metadata when the file exists', () async {
-    metadataService.result = FileMetadata(
-      path: document.path,
-      extension: document.extension,
-      category: document.category,
-      sizeBytes: 200,
-      modifiedAt: DateTime(2026, 2),
-    );
+  test(
+    'load() succeeds and exposes fresh metadata when the file exists',
+    () async {
+      metadataService.result = FileMetadata(
+        path: document.path,
+        extension: document.extension,
+        category: document.category,
+        sizeBytes: 200,
+        modifiedAt: DateTime(2026, 2),
+      );
 
-    await controller.load();
+      await controller.load();
 
-    expect(controller.status.value, StateStatus.success);
-    expect(controller.metadata.value?.sizeBytes, 200);
-    expect(controller.errorMessage.value, isNull);
-  });
+      expect(controller.status.value, StateStatus.success);
+      expect(controller.metadata.value?.sizeBytes, 200);
+      expect(controller.errorMessage.value, isNull);
+    },
+  );
 
-  test('load() reports the BRD 9.16 missing-file error when the file is gone', () async {
-    metadataService.result = null;
+  test(
+    'load() reports the BRD 9.16 missing-file error when the file is gone',
+    () async {
+      metadataService.result = null;
 
-    await controller.load();
+      await controller.load();
 
-    expect(controller.status.value, StateStatus.error);
-    expect(controller.metadata.value, isNull);
-    expect(controller.errorMessage.value, 'This file may have been moved or deleted.');
-  });
+      expect(controller.status.value, StateStatus.error);
+      expect(controller.metadata.value, isNull);
+      expect(
+        controller.errorMessage.value,
+        'This file may have been moved or deleted.',
+      );
+    },
+  );
 
   test('onInit triggers an initial load', () async {
     metadataService.result = FileMetadata(

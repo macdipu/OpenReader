@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../theme/theme_extensions.dart';
 
 /// Empty state: icon, message, optional subtitle and an action that gets the

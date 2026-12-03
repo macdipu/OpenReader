@@ -33,12 +33,15 @@ void main() {
     expect(metadata.modifiedAt, stat.modified);
   });
 
-  test('returns null when the file no longer exists (BRD 9.16 corner case)', () async {
-    final metadata = await FileMetadataService.instance.read(
-      path: p.join(root.path, 'missing.pdf'),
-      extension: 'pdf',
-      category: DocumentCategory.pdf,
-    );
-    expect(metadata, isNull);
-  });
+  test(
+    'returns null when the file no longer exists (BRD 9.16 corner case)',
+    () async {
+      final metadata = await FileMetadataService.instance.read(
+        path: p.join(root.path, 'missing.pdf'),
+        extension: 'pdf',
+        category: DocumentCategory.pdf,
+      );
+      expect(metadata, isNull);
+    },
+  );
 }

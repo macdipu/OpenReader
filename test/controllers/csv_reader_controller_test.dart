@@ -3,7 +3,9 @@ import 'dart:io';
 import 'package:openreader/core/domain/models/document_category.dart';
 import 'package:openreader/core/domain/models/document_model.dart';
 import 'package:openreader/core/domain/repositories/favorite_repository.dart';
+
 import '../helpers/restore_settings.dart';
+
 import 'package:openreader/core/domain/repositories/recent_repository.dart';
 import 'package:openreader/core/domain/usecase/usecase.dart';
 import 'package:openreader/core/presentation/controllers/document_interaction_controller.dart';
@@ -11,11 +13,15 @@ import 'package:openreader/core/presentation/utils/state_status.dart';
 import 'package:openreader/features/csv_reader/presentation/csv_reader_controller.dart';
 import 'package:openreader/services/utilities/app_private_paths.dart';
 import 'package:dartz/dartz.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import '../helpers/temp_dir.dart';
+
 import 'package:get/get.dart';
 import 'package:path/path.dart' as p;
+
+import '../helpers/test_get_app.dart';
 
 // universal_document_viewer's CSV parsing is pure Dart with no native binary dependency, so
 // a real .csv file - including one exercising BRD's own hard corner cases
@@ -37,10 +43,14 @@ class FixtureRecents implements RecentRepository {
   Map<String, Object?>? lastReadingPosition;
 
   @override
-  ResultFuture<Map<String, Object?>> getPosition(String documentId) async => Right(position);
+  ResultFuture<Map<String, Object?>> getPosition(String documentId) async =>
+      Right(position);
 
   @override
-  ResultFuture<void> markOpened(String documentId, {Map<String, Object?> readingPosition = const {}}) async {
+  ResultFuture<void> markOpened(
+    String documentId, {
+    Map<String, Object?> readingPosition = const {},
+  }) async {
     markOpenedCalls++;
     lastReadingPosition = readingPosition;
     return const Right(null);
@@ -58,7 +68,8 @@ void main() {
   late DocumentInteractionController interactions;
   late CsvReaderController controller;
 
-  DocumentModel makeDocument(String path, {int sizeBytes = 10}) => DocumentModel(
+  DocumentModel makeDocument(String path, {int sizeBytes = 10}) =>
+      DocumentModel(
         id: path,
         path: path,
         displayName: p.basename(path),
@@ -86,7 +97,9 @@ void main() {
     final file = File(p.join(root.path, 'budget.csv'));
     // Includes BRD's own hard corner cases: a quoted value containing a
     // comma, and a quoted value spanning multiple lines.
-    await file.writeAsString('Name,Note,Score\n"Doe, Jane","Great\nwork",97\nAlice,Fine,88\n');
+    await file.writeAsString(
+      'Name,Note,Score\n"Doe, Jane","Great\nwork",97\nAlice,Fine,88\n',
+    );
 
     document = makeDocument(file.path, sizeBytes: (await file.length()));
     missingDocument = makeDocument(p.join(root.path, 'missing.csv'));
@@ -97,7 +110,11 @@ void main() {
       recentRepository: recents,
       privatePaths: AppPrivatePaths.fixed(const []),
     );
-    controller = CsvReaderController(document: document, recentRepository: recents, interactions: interactions);
+    controller = CsvReaderController(
+      document: document,
+      recentRepository: recents,
+      interactions: interactions,
+    );
   });
 
   tearDown(() async {
@@ -106,35 +123,60 @@ void main() {
   });
 
   group('loading a real CSV file', () {
-    test('parses rows, honoring quoted commas and multi-line quoted values', () async {
-      await loaded(controller);
-      expect(controller.status.value, StateStatus.success);
-      expect(controller.currentRows[0][0]?.text, 'Name');
-      expect(controller.currentRows[1][0]?.text, 'Doe, Jane');
-      expect(controller.currentRows[1][1]?.text, 'Great\nwork');
-      expect(controller.currentRows[2][0]?.text, 'Alice');
-    });
+    test(
+      'parses rows, honoring quoted commas and multi-line quoted values',
+      () async {
+        await loaded(controller);
+        expect(controller.status.value, StateStatus.success);
+        expect(controller.currentRows[0][0]?.text, 'Name');
+        expect(controller.currentRows[1][0]?.text, 'Doe, Jane');
+        expect(controller.currentRows[1][1]?.text, 'Great\nwork');
+        expect(controller.currentRows[2][0]?.text, 'Alice');
+      },
+    );
 
-    test('surfaces the generic corrupted-file error when parsing throws', () async {
-      // The kit's CSV parser is permissive about content, so a genuinely
-      // unparseable case here is an unreadable file rather than malformed
-      // text - a directory path is the simplest way to force a real read
-      // failure without depending on the parser's exact validation rules.
-      final dirDocument = makeDocument(root.path);
-      final dirController = CsvReaderController(document: dirDocument, recentRepository: recents, interactions: interactions);
-      await loaded(dirController);
-      expect(dirController.status.value, StateStatus.error);
-      expect(dirController.errorMessage.value, 'This document may be damaged or incomplete.');
-    });
+    test(
+      'surfaces the generic corrupted-file error when parsing throws',
+      () async {
+        // The kit's CSV parser is permissive about content, so a genuinely
+        // unparseable case here is an unreadable file rather than malformed
+        // text - a directory path is the simplest way to force a real read
+        // failure without depending on the parser's exact validation rules.
+        final dirDocument = makeDocument(root.path);
+        final dirController = CsvReaderController(
+          document: dirDocument,
+          recentRepository: recents,
+          interactions: interactions,
+        );
+        await loaded(dirController);
+        expect(dirController.status.value, StateStatus.error);
+        expect(
+          dirController.errorMessage.value,
+          'This document may be damaged or incomplete.',
+        );
+      },
+    );
 
     test('refuses a file larger than the size ceiling', () async {
       final file = File(p.join(root.path, 'huge.csv'));
-      await file.writeAsBytes(List<int>.filled(CsvReaderController.maxBytes + 1, 0x2C)); // ','
-      final hugeDocument = makeDocument(file.path, sizeBytes: CsvReaderController.maxBytes + 1);
-      final hugeController = CsvReaderController(document: hugeDocument, recentRepository: recents, interactions: interactions);
+      await file.writeAsBytes(
+        List<int>.filled(CsvReaderController.maxBytes + 1, 0x2C),
+      ); // ','
+      final hugeDocument = makeDocument(
+        file.path,
+        sizeBytes: CsvReaderController.maxBytes + 1,
+      );
+      final hugeController = CsvReaderController(
+        document: hugeDocument,
+        recentRepository: recents,
+        interactions: interactions,
+      );
       await loaded(hugeController);
       expect(hugeController.status.value, StateStatus.error);
-      expect(hugeController.errorMessage.value, 'This document is too large to render safely on this device.');
+      expect(
+        hugeController.errorMessage.value,
+        'This document is too large to render safely on this device.',
+      );
     }, timeout: const Timeout(Duration(seconds: 30)));
   });
 
@@ -214,24 +256,48 @@ void main() {
       expect(controller.isFavorite, isTrue);
     });
 
-    testWidgets('share blocks on a missing file before reaching the share sheet', (tester) async {
-      await tester.pumpWidget(const GetMaterialApp(home: Scaffold(body: SizedBox())));
-      final missingController = CsvReaderController(document: missingDocument, recentRepository: recents, interactions: interactions);
-      await missingController.share();
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('This file may have been moved or deleted.'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 4));
-    });
+    testWidgets(
+      'share blocks on a missing file before reaching the share sheet',
+      (tester) async {
+        await tester.pumpWidget(
+          const TestGetApp(home: Scaffold(body: SizedBox())),
+        );
+        final missingController = CsvReaderController(
+          document: missingDocument,
+          recentRepository: recents,
+          interactions: interactions,
+        );
+        await missingController.share();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(
+          find.text('This file may have been moved or deleted.'),
+          findsOneWidget,
+        );
+        await tester.pump(const Duration(seconds: 4));
+      },
+    );
 
-    testWidgets('openWith blocks on a missing file before reaching the chooser', (tester) async {
-      await tester.pumpWidget(const GetMaterialApp(home: Scaffold(body: SizedBox())));
-      final missingController = CsvReaderController(document: missingDocument, recentRepository: recents, interactions: interactions);
-      await missingController.openWith();
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('This file may have been moved or deleted.'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 4));
-    });
+    testWidgets(
+      'openWith blocks on a missing file before reaching the chooser',
+      (tester) async {
+        await tester.pumpWidget(
+          const TestGetApp(home: Scaffold(body: SizedBox())),
+        );
+        final missingController = CsvReaderController(
+          document: missingDocument,
+          recentRepository: recents,
+          interactions: interactions,
+        );
+        await missingController.openWith();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(
+          find.text('This file may have been moved or deleted.'),
+          findsOneWidget,
+        );
+        await tester.pump(const Duration(seconds: 4));
+      },
+    );
   });
 }

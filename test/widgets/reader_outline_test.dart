@@ -1,16 +1,25 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openreader/core/presentation/widgets/reader/reader_outline.dart';
 import 'package:universal_document_viewer/universal_document_viewer.dart';
 
 void main() {
-  Future<OutlineEntry?> open(WidgetTester tester, List<OutlineEntry> entries, {OutlineEntry? tap}) async {
+  Future<OutlineEntry?> open(
+    WidgetTester tester,
+    List<OutlineEntry> entries, {
+    OutlineEntry? tap,
+  }) async {
     OutlineEntry? chosen;
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(
-        body: ReaderOutlineButton(load: () async => entries, onSelected: (e) => chosen = e),
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ReaderOutlineButton(
+            load: () async => entries,
+            onSelected: (e) => chosen = e,
+          ),
+        ),
       ),
-    ));
+    );
     await tester.tap(find.byTooltip('Contents'));
     await tester.pumpAndSettle();
     if (tap != null) {
@@ -32,7 +41,11 @@ void main() {
     const group = OutlineEntry(title: 'Part one', level: 0);
     final chosen = await open(tester, [group], tap: group);
     expect(chosen, isNull);
-    expect(find.text('Part one'), findsOneWidget, reason: 'the sheet stays open');
+    expect(
+      find.text('Part one'),
+      findsOneWidget,
+      reason: 'the sheet stays open',
+    );
   });
 
   testWidgets('a document with no outline says so', (tester) async {

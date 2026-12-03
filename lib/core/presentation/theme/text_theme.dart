@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Two type systems - see agentic/data/design/stitch/DESIGN_SPEC.md:
 /// - Light (OpenReader): Inter throughout, JetBrains Mono for metadata.

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
@@ -17,7 +17,9 @@ import '../../features/workspace/presentation/workspace_controller.dart';
 import '../../features/workspace/presentation/workspace_view.dart';
 import '../../features/settings/presentation/settings_view.dart';
 import 'desktop_sidebar.dart';
+
 import 'package:desktop_drop/desktop_drop.dart';
+
 import '../../core/presentation/utils/platform_info.dart';
 import '../../core/presentation/widgets/app_shortcuts.dart';
 
@@ -38,15 +40,17 @@ class AppShell extends StatelessWidget {
     final wide = context.usesSideNav;
     final workspace = Get.find<WorkspaceController>()..enabled = wide;
 
-    final pages = Obx(() => IndexedStack(
-          index: controller.currentIndex.value,
-          children: const [
-            HomeView(),
-            BrowseView(),
-            FavoritesView(),
-            SettingsView(embedded: true),
-          ],
-        ));
+    final pages = Obx(
+      () => IndexedStack(
+        index: controller.currentIndex.value,
+        children: const [
+          HomeView(),
+          BrowseView(),
+          FavoritesView(),
+          SettingsView(embedded: true),
+        ],
+      ),
+    );
 
     final scaffold = Scaffold(
       body: wide
@@ -54,16 +58,26 @@ class AppShell extends StatelessWidget {
               children: [
                 // Full screen in a tab hides the sidebar as well.
                 Obx(() {
-                  final hide = workspace.chromeHidden.value && workspace.visible.value && workspace.tabs.isNotEmpty;
+                  final hide =
+                      workspace.chromeHidden.value &&
+                      workspace.visible.value &&
+                      workspace.tabs.isNotEmpty;
                   if (hide) return const SizedBox.shrink();
-                  return Row(mainAxisSize: MainAxisSize.min, children: [
-                    DesktopSidebar(
-                      controller: controller,
-                      extended: controller.sidebarExtended(auto: context.isExpandedScreen),
-                      onToggle: () => controller.toggleSidebar(auto: context.isExpandedScreen),
-                    ),
-                    VerticalDivider(width: 1, color: context.outlineVariant),
-                  ]);
+                  return Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      DesktopSidebar(
+                        controller: controller,
+                        extended: controller.sidebarExtended(
+                          auto: context.isExpandedScreen,
+                        ),
+                        onToggle: () => controller.toggleSidebar(
+                          auto: context.isExpandedScreen,
+                        ),
+                      ),
+                      VerticalDivider(width: 1, color: context.outlineVariant),
+                    ],
+                  );
                 }),
                 // A hinge or fold splits the window: keep the pages on one side of it.
                 Expanded(
@@ -71,7 +85,8 @@ class AppShell extends StatelessWidget {
                     child: Obx(() {
                       // Open documents (tabs, side by side) replace the pages while they are shown;
                       // both stay mounted so neither loses its state.
-                      final showWorkspace = workspace.visible.value && workspace.tabs.isNotEmpty;
+                      final showWorkspace =
+                          workspace.visible.value && workspace.tabs.isNotEmpty;
                       return Stack(
                         fit: StackFit.expand,
                         children: [
@@ -82,7 +97,9 @@ class AppShell extends StatelessWidget {
                               // Home is a workspace (list pane and inspector) that fills the window;
                               // the other pages keep a readable width.
                               child: ContentConstraint(
-                                maxWidth: controller.currentIndex.value == AppShellController.homeIndex
+                                maxWidth:
+                                    controller.currentIndex.value ==
+                                        AppShellController.homeIndex
                                     ? double.infinity
                                     : ScreenUtils.maxContentWidth,
                                 child: pages,
@@ -92,7 +109,10 @@ class AppShell extends StatelessWidget {
                           if (workspace.tabs.isNotEmpty)
                             Offstage(
                               offstage: !showWorkspace,
-                              child: TickerMode(enabled: showWorkspace, child: const WorkspaceView()),
+                              child: TickerMode(
+                                enabled: showWorkspace,
+                                child: const WorkspaceView(),
+                              ),
                             ),
                         ],
                       );
@@ -104,34 +124,48 @@ class AppShell extends StatelessWidget {
           : pages,
       bottomNavigationBar: wide
           ? null
-          : Obx(() => _AppNavBar(
+          : Obx(
+              () => _AppNavBar(
                 currentIndex: controller.currentIndex.value,
                 onTap: controller.changeTab,
-              )),
+              ),
+            ),
     );
 
     // Tab shortcuts only act while open documents are on screen. They live here, above both the
     // pages and the workspace, so they work whichever widget last held keyboard focus.
     void whenWorkspaceShown(void Function() action) {
-      if (wide && workspace.visible.value && workspace.tabs.isNotEmpty) action();
+      if (wide && workspace.visible.value && workspace.tabs.isNotEmpty)
+        action();
     }
 
     final shell = CallbackShortcuts(
       bindings: {
-        const SingleActivator(LogicalKeyboardKey.keyW, control: true): () => whenWorkspaceShown(() {
+        const SingleActivator(LogicalKeyboardKey.keyW, control: true): () =>
+            whenWorkspaceShown(() {
               final id = workspace.activeId;
               if (id != null) workspace.close(id);
             }),
         const SingleActivator(LogicalKeyboardKey.keyB, control: true): () {
-          if (wide) unawaited(controller.toggleSidebar(auto: context.isExpandedScreen));
+          if (wide)
+            unawaited(controller.toggleSidebar(auto: context.isExpandedScreen));
         },
         const SingleActivator(LogicalKeyboardKey.keyB, meta: true): () {
-          if (wide) unawaited(controller.toggleSidebar(auto: context.isExpandedScreen));
+          if (wide)
+            unawaited(controller.toggleSidebar(auto: context.isExpandedScreen));
         },
-        const SingleActivator(LogicalKeyboardKey.tab, control: true): () => whenWorkspaceShown(workspace.next),
-        const SingleActivator(LogicalKeyboardKey.tab, control: true, shift: true): () =>
+        const SingleActivator(LogicalKeyboardKey.tab, control: true): () =>
+            whenWorkspaceShown(workspace.next),
+        const SingleActivator(
+          LogicalKeyboardKey.tab,
+          control: true,
+          shift: true,
+        ): () =>
             whenWorkspaceShown(workspace.previous),
-        const SingleActivator(LogicalKeyboardKey.backslash, control: true): () =>
+        const SingleActivator(
+          LogicalKeyboardKey.backslash,
+          control: true,
+        ): () =>
             whenWorkspaceShown(workspace.toggleSplit),
       },
       child: AppShortcuts(
@@ -151,11 +185,16 @@ class AppShell extends StatelessWidget {
     return DropTarget(
       onDragEntered: (_) => controller.isDraggingFile.value = true,
       onDragExited: (_) => controller.isDraggingFile.value = false,
-      onDragDone: (details) => controller.openDroppedPaths([for (final f in details.files) f.path]),
+      onDragDone: (details) =>
+          controller.openDroppedPaths([for (final f in details.files) f.path]),
       child: Stack(
         children: [
           shell,
-          Obx(() => controller.isDraggingFile.value ? const _DropOverlay() : const SizedBox.shrink()),
+          Obx(
+            () => controller.isDraggingFile.value
+                ? const _DropOverlay()
+                : const SizedBox.shrink(),
+          ),
         ],
       ),
     );
@@ -163,12 +202,16 @@ class AppShell extends StatelessWidget {
 }
 
 /// Narrow layouts: Back on Browse or Favorites goes to Home first; on Home it leaves the app.
-Widget _backToHome(AppShellController controller, Widget child) => Obx(() => ShellBackScope(
-      index: controller.currentIndex.value,
-      browseCanGoUp: Get.isRegistered<BrowseController>() && Get.find<BrowseController>().canGoUp,
-      onGoHome: () => controller.changeTab(AppShellController.homeIndex),
-      child: child,
-    ));
+Widget _backToHome(AppShellController controller, Widget child) => Obx(
+  () => ShellBackScope(
+    index: controller.currentIndex.value,
+    browseCanGoUp:
+        Get.isRegistered<BrowseController>() &&
+        Get.find<BrowseController>().canGoUp,
+    onGoHome: () => controller.changeTab(AppShellController.homeIndex),
+    child: child,
+  ),
+);
 
 /// The narrow shell's Back handling (see [backGoesToHome]). A PopScope deeper in the tree (Browse's
 /// folder up) is told of the same Back and keeps priority through [browseCanGoUp].
@@ -305,12 +348,20 @@ class _NavItem extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(selected ? activeIcon : icon, color: color, size: 22, semanticLabel: ''),
+              Icon(
+                selected ? activeIcon : icon,
+                color: color,
+                size: 22,
+                semanticLabel: '',
+              ),
               if (selected) ...[
                 const SizedBox(width: 8),
                 Text(
                   label,
-                  style: context.labelMedium?.copyWith(color: color, fontWeight: FontWeight.w700),
+                  style: context.labelMedium?.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ],
             ],

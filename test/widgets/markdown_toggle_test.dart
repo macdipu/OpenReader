@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:dartz/dartz.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:openreader/core/domain/models/document_category.dart';
@@ -15,6 +15,8 @@ import 'package:openreader/features/text_reader/presentation/text_reader_control
 import 'package:openreader/features/text_reader/presentation/text_reader_view.dart';
 import 'package:universal_document_viewer/markdown.dart' show MarkdownViewMode;
 
+import '../helpers/test_get_app.dart';
+
 class _Favorites implements FavoriteRepository {
   @override
   ResultFuture<List<DocumentModel>> getFavorites() async => const Right([]);
@@ -24,10 +26,13 @@ class _Favorites implements FavoriteRepository {
 
 class _Recents implements RecentRepository {
   @override
-  ResultFuture<Map<String, Object?>> getPosition(String documentId) async => const Right({});
+  ResultFuture<Map<String, Object?>> getPosition(String documentId) async =>
+      const Right({});
   @override
-  ResultFuture<void> markOpened(String documentId, {Map<String, Object?> readingPosition = const {}}) async =>
-      const Right(null);
+  ResultFuture<void> markOpened(
+    String documentId, {
+    Map<String, Object?> readingPosition = const {},
+  }) async => const Right(null);
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -67,38 +72,46 @@ void main() {
           lastSeenAt: DateTime(2026),
         ),
         recentRepository: recents,
-        interactions: DocumentInteractionController(favoriteRepository: _Favorites(), recentRepository: recents),
+        interactions: DocumentInteractionController(
+          favoriteRepository: _Favorites(),
+          recentRepository: recents,
+        ),
       ),
     );
-    await tester.pumpWidget(const GetMaterialApp(home: TextReaderView()));
+    await tester.pumpWidget(const TestGetApp(home: TextReaderView()));
     for (var i = 0; i < 100 && controller.status.value.isBusy; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
     }
     await tester.pumpAndSettle();
     expect(controller.status.value, StateStatus.success);
     return controller;
   }
 
-  testWidgets('Markdown opens in Preview; one button cycles Preview, Code, Split, Preview', (tester) async {
-    final controller = await open(tester, 'notes.md');
-    expect(controller.viewMode.value, MarkdownViewMode.preview);
-    expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
+  testWidgets(
+    'Markdown opens in Preview; one button cycles Preview, Code, Split, Preview',
+    (tester) async {
+      final controller = await open(tester, 'notes.md');
+      expect(controller.viewMode.value, MarkdownViewMode.preview);
+      expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.visibility_outlined));
-    await tester.pumpAndSettle();
-    expect(controller.viewMode.value, MarkdownViewMode.code);
-    expect(find.byIcon(Icons.code_rounded), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.visibility_outlined));
+      await tester.pumpAndSettle();
+      expect(controller.viewMode.value, MarkdownViewMode.code);
+      expect(find.byIcon(Icons.code_rounded), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.code_rounded));
-    await tester.pumpAndSettle();
-    expect(controller.viewMode.value, MarkdownViewMode.split);
-    expect(find.byIcon(Icons.vertical_split_rounded), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.code_rounded));
+      await tester.pumpAndSettle();
+      expect(controller.viewMode.value, MarkdownViewMode.split);
+      expect(find.byIcon(Icons.vertical_split_rounded), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.vertical_split_rounded));
-    await tester.pumpAndSettle();
-    expect(controller.viewMode.value, MarkdownViewMode.preview);
-    expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
-  });
+      await tester.tap(find.byIcon(Icons.vertical_split_rounded));
+      await tester.pumpAndSettle();
+      expect(controller.viewMode.value, MarkdownViewMode.preview);
+      expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
+    },
+  );
 
   testWidgets('a plain text file has no view toggle', (tester) async {
     await open(tester, 'notes.txt');

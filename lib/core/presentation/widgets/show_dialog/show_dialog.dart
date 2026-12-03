@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:openreader/res/routes/global_navigator.dart';
 
 /// Shows a premium custom dialog with optional backdrop blur.

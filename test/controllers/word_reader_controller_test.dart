@@ -9,7 +9,9 @@ import 'package:openreader/core/presentation/utils/state_status.dart';
 import 'package:openreader/core/domain/models/document_category.dart';
 import 'package:openreader/core/domain/models/document_model.dart';
 import 'package:openreader/core/domain/repositories/favorite_repository.dart';
+
 import '../helpers/restore_settings.dart';
+
 import 'package:openreader/core/domain/repositories/recent_repository.dart';
 import 'package:openreader/core/domain/usecase/usecase.dart';
 import 'package:openreader/core/presentation/controllers/document_interaction_controller.dart';
@@ -20,11 +22,15 @@ import 'package:archive/archive.dart';
 import 'package:dartz/dartz.dart';
 import 'package:universal_document_viewer/testing.dart';
 import 'package:fake_async/fake_async.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import '../helpers/temp_dir.dart';
+
 import 'package:get/get.dart';
 import 'package:path/path.dart' as p;
+
+import '../helpers/test_get_app.dart';
 
 // universal_document_viewer's Word engine is pure Dart with no native binary (unlike
 // PDFium), so - unlike the PDF reader - a real .docx file can be built and
@@ -46,10 +52,14 @@ class FixtureRecents implements RecentRepository {
   Map<String, Object?>? lastReadingPosition;
 
   @override
-  ResultFuture<Map<String, Object?>> getPosition(String documentId) async => Right(position);
+  ResultFuture<Map<String, Object?>> getPosition(String documentId) async =>
+      Right(position);
 
   @override
-  ResultFuture<void> markOpened(String documentId, {Map<String, Object?> readingPosition = const {}}) async {
+  ResultFuture<void> markOpened(
+    String documentId, {
+    Map<String, Object?> readingPosition = const {},
+  }) async {
     markOpenedCalls++;
     lastReadingPosition = readingPosition;
     return const Right(null);
@@ -120,7 +130,11 @@ void main() {
       recentRepository: recents,
       privatePaths: AppPrivatePaths.fixed(const []),
     );
-    controller = WordReaderController(document: document, recentRepository: recents, interactions: interactions);
+    controller = WordReaderController(
+      document: document,
+      recentRepository: recents,
+      interactions: interactions,
+    );
   });
 
   tearDown(() async {
@@ -169,31 +183,43 @@ void main() {
         expect(recents.markOpenedCalls, 0);
         async.elapse(const Duration(seconds: 1, milliseconds: 1));
         expect(recents.markOpenedCalls, 1);
-        expect(recents.lastReadingPosition, {'scroll_offset': 120.0, 'view_mode': 'continuous'});
+        expect(recents.lastReadingPosition, {
+          'scroll_offset': 120.0,
+          'view_mode': 'continuous',
+        });
       });
     });
 
-    test('a later scroll resets the debounce; only the latest offset is saved', () {
-      fakeAsync((async) {
-        controller.word.onScrollOffsetChanged(50);
-        async.elapse(const Duration(seconds: 1));
-        controller.word.onScrollOffsetChanged(90);
-        async.elapse(const Duration(seconds: 1, milliseconds: 1));
-        expect(recents.markOpenedCalls, 0);
-        async.elapse(const Duration(seconds: 1));
-        expect(recents.markOpenedCalls, 1);
-        expect(recents.lastReadingPosition, {'scroll_offset': 90.0, 'view_mode': 'continuous'});
-      });
-    });
+    test(
+      'a later scroll resets the debounce; only the latest offset is saved',
+      () {
+        fakeAsync((async) {
+          controller.word.onScrollOffsetChanged(50);
+          async.elapse(const Duration(seconds: 1));
+          controller.word.onScrollOffsetChanged(90);
+          async.elapse(const Duration(seconds: 1, milliseconds: 1));
+          expect(recents.markOpenedCalls, 0);
+          async.elapse(const Duration(seconds: 1));
+          expect(recents.markOpenedCalls, 1);
+          expect(recents.lastReadingPosition, {
+            'scroll_offset': 90.0,
+            'view_mode': 'continuous',
+          });
+        });
+      },
+    );
 
-    test('restores print layout with its offset, and the menu toggles layout', () async {
-      recents.position = {'scroll_offset': 300.0, 'view_mode': 'paged'};
-      await loaded(controller);
-      expect(controller.isPaged.value, isTrue);
-      expect(controller.initialScrollOffset, 300.0);
-      controller.toggleLayout();
-      expect(controller.isPaged.value, isFalse);
-    });
+    test(
+      'restores print layout with its offset, and the menu toggles layout',
+      () async {
+        recents.position = {'scroll_offset': 300.0, 'view_mode': 'paged'};
+        await loaded(controller);
+        expect(controller.isPaged.value, isTrue);
+        expect(controller.initialScrollOffset, 300.0);
+        controller.toggleLayout();
+        expect(controller.isPaged.value, isFalse);
+      },
+    );
 
     test('onClose is a no-op when the document was never scrolled', () {
       expect(controller.onClose, returnsNormally);
@@ -205,7 +231,10 @@ void main() {
       controller.onClose();
       await Future<void>.delayed(Duration.zero);
       expect(recents.markOpenedCalls, 1);
-      expect(recents.lastReadingPosition, {'scroll_offset': 75.0, 'view_mode': 'continuous'});
+      expect(recents.lastReadingPosition, {
+        'scroll_offset': 75.0,
+        'view_mode': 'continuous',
+      });
     });
   });
 
@@ -231,8 +260,11 @@ void main() {
     });
 
     test('closing while the file is still being read leaves the disposed document alone', () async {
-      final missingController =
-          WordReaderController(document: missingDocument, recentRepository: recents, interactions: interactions);
+      final missingController = WordReaderController(
+        document: missingDocument,
+        recentRepository: recents,
+        interactions: interactions,
+      );
       missingController.onInit();
       missingController.onClose();
       // The read fails after the close; reporting it would notify a disposed controller.
@@ -255,7 +287,17 @@ void main() {
     // crash or hang.
     test('surfaces the generic corrupted-file error for an OLE2-wrapped (password-protected-shaped) file', () async {
       final encryptedFile = File(p.join(root.path, 'protected.docx'));
-      await encryptedFile.writeAsBytes([0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1, ...List.filled(504, 0)]);
+      await encryptedFile.writeAsBytes([
+        0xD0,
+        0xCF,
+        0x11,
+        0xE0,
+        0xA1,
+        0xB1,
+        0x1A,
+        0xE1,
+        ...List.filled(504, 0),
+      ]);
       final encryptedDocument = DocumentModel(
         id: encryptedFile.path,
         path: encryptedFile.path,
@@ -266,10 +308,17 @@ void main() {
         modifiedAt: DateTime(2026),
         lastSeenAt: DateTime(2026),
       );
-      final encryptedController = WordReaderController(document: encryptedDocument, recentRepository: recents, interactions: interactions);
+      final encryptedController = WordReaderController(
+        document: encryptedDocument,
+        recentRepository: recents,
+        interactions: interactions,
+      );
       await loaded(encryptedController);
       expect(encryptedController.hasError.value, isTrue);
-      expect(encryptedController.errorMessage.value, 'This document may be damaged or incomplete.');
+      expect(
+        encryptedController.errorMessage.value,
+        'This document may be damaged or incomplete.',
+      );
       expect(encryptedController.word.document, isNull);
     });
 
@@ -277,11 +326,13 @@ void main() {
     // uncompressed size before the Word engine ever decompresses it.
     test('surfaces the too-large error for a document exceeding the ZIP-safety ceiling', () async {
       final archive = Archive()
-        ..addFile(ArchiveFile(
-          'huge.bin',
-          ZipSafetyGuard.maxUncompressedBytes + 1,
-          Uint8List(0),
-        ));
+        ..addFile(
+          ArchiveFile(
+            'huge.bin',
+            ZipSafetyGuard.maxUncompressedBytes + 1,
+            Uint8List(0),
+          ),
+        );
       final oversizedFile = File(p.join(root.path, 'huge.docx'));
       await oversizedFile.writeAsBytes(ZipEncoder().encode(archive));
       final oversizedDocument = DocumentModel(
@@ -294,10 +345,17 @@ void main() {
         modifiedAt: DateTime(2026),
         lastSeenAt: DateTime(2026),
       );
-      final oversizedController = WordReaderController(document: oversizedDocument, recentRepository: recents, interactions: interactions);
+      final oversizedController = WordReaderController(
+        document: oversizedDocument,
+        recentRepository: recents,
+        interactions: interactions,
+      );
       await loaded(oversizedController);
       expect(oversizedController.hasError.value, isTrue);
-      expect(oversizedController.errorMessage.value, 'This document is too large to render safely on this device.');
+      expect(
+        oversizedController.errorMessage.value,
+        'This document is too large to render safely on this device.',
+      );
     });
   });
 
@@ -308,25 +366,49 @@ void main() {
       expect(controller.isFavorite, isTrue);
     });
 
-    testWidgets('share blocks on a missing file before reaching the share sheet', (tester) async {
-      await tester.pumpWidget(const GetMaterialApp(home: Scaffold(body: SizedBox())));
-      final missingController = WordReaderController(document: missingDocument, recentRepository: recents, interactions: interactions);
-      await missingController.share();
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('This file may have been moved or deleted.'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 4));
-    });
+    testWidgets(
+      'share blocks on a missing file before reaching the share sheet',
+      (tester) async {
+        await tester.pumpWidget(
+          const TestGetApp(home: Scaffold(body: SizedBox())),
+        );
+        final missingController = WordReaderController(
+          document: missingDocument,
+          recentRepository: recents,
+          interactions: interactions,
+        );
+        await missingController.share();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(
+          find.text('This file may have been moved or deleted.'),
+          findsOneWidget,
+        );
+        await tester.pump(const Duration(seconds: 4));
+      },
+    );
 
-    testWidgets('openWith blocks on a missing file before reaching the chooser', (tester) async {
-      await tester.pumpWidget(const GetMaterialApp(home: Scaffold(body: SizedBox())));
-      final missingController = WordReaderController(document: missingDocument, recentRepository: recents, interactions: interactions);
-      await missingController.openWith();
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('This file may have been moved or deleted.'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 4));
-    });
+    testWidgets(
+      'openWith blocks on a missing file before reaching the chooser',
+      (tester) async {
+        await tester.pumpWidget(
+          const TestGetApp(home: Scaffold(body: SizedBox())),
+        );
+        final missingController = WordReaderController(
+          document: missingDocument,
+          recentRepository: recents,
+          interactions: interactions,
+        );
+        await missingController.openWith();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(
+          find.text('This file may have been moved or deleted.'),
+          findsOneWidget,
+        );
+        await tester.pump(const Duration(seconds: 4));
+      },
+    );
   });
 
   // Rendering is covered in universal_document_viewer's own widget tests

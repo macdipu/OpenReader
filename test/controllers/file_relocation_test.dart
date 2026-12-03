@@ -20,15 +20,16 @@ import 'package:openreader/services/utilities/shared_copy_store.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-Future<T> success<T>(Future<Either<Failure, T>> result) async =>
-    (await result).fold((failure) => throw TestFailure(failure.message), (value) => value);
+Future<T> success<T>(Future<Either<Failure, T>> result) async => (await result)
+    .fold((failure) => throw TestFailure(failure.message), (value) => value);
 
 class FakeSettings implements AppSettingsRepository {
   SharedCopyAction action = SharedCopyAction.ask;
   @override
   Future<SharedCopyAction> getSharedCopyAction() async => action;
   @override
-  Future<void> setSharedCopyAction(SharedCopyAction value) async => action = value;
+  Future<void> setSharedCopyAction(SharedCopyAction value) async =>
+      action = value;
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -38,7 +39,11 @@ class FakeSaveCopy extends SaveCopyService {
   final bool result;
   final saved = <String>[];
   @override
-  Future<bool> save({required String path, required String name, String? mimeType}) async {
+  Future<bool> save({
+    required String path,
+    required String name,
+    String? mimeType,
+  }) async {
     saved.add('$name|$mimeType');
     return result;
   }
@@ -83,7 +88,10 @@ void main() {
     recents: recents,
     settings: settings,
     privatePaths: AppPrivatePaths.fixed([incoming.path]),
-    copyStore: SharedCopyStore(documents: documents, folder: () async => androidFolder ? incoming : null),
+    copyStore: SharedCopyStore(
+      documents: documents,
+      folder: () async => androidFolder ? incoming : null,
+    ),
     saveCopy: saveCopy ?? FakeSaveCopy(true),
     resolver: IncomingDocumentResolver(documentRepository: documents),
     pickFile: (_) async => picked,
@@ -103,7 +111,10 @@ void main() {
   setUp(() async {
     temporary = await Directory.systemTemp.createTemp('openreader-reloc-');
     incoming = await Directory(p.join(temporary.path, 'incoming')).create();
-    database = AppDatabase(factory: databaseFactoryFfi, path: p.join(temporary.path, 'index.db'));
+    database = AppDatabase(
+      factory: databaseFactoryFfi,
+      path: p.join(temporary.path, 'index.db'),
+    );
     documents = DocumentRepositoryImpl(appDatabase: database);
     recents = RecentRepositoryImpl(appDatabase: database);
     favorites = FavoriteRepositoryImpl(appDatabase: database);
@@ -116,25 +127,30 @@ void main() {
   });
 
   group('a file that is gone', () {
-    test('a missing file is removed from Recents at once, and nothing opens', () async {
-      final missing = await index('/gone/report.pdf');
-      final removed = <String>[];
-      var changed = 0;
+    test(
+      'a missing file is removed from Recents at once, and nothing opens',
+      () async {
+        final missing = await index('/gone/report.pdf');
+        final removed = <String>[];
+        var changed = 0;
 
-      final result = await relocation().handleMissing(
-        missing,
-        removeFromRecents: (id) async => removed.add(id),
-        onChanged: () => changed++,
-      );
+        final result = await relocation().handleMissing(
+          missing,
+          removeFromRecents: (id) async => removed.add(id),
+          onChanged: () => changed++,
+        );
 
-      expect(result, isNull);
-      expect(removed, [missing.id]);
-      expect(changed, 1);
-    });
+        expect(result, isNull);
+        expect(removed, [missing.id]);
+        expect(changed, 1);
+      },
+    );
 
     test('Locate moves history, reading position and favorite to the picked file and returns it', () async {
       final missing = await index('/gone/report.pdf');
-      await success(recents.markOpened(missing.id, readingPosition: {'page_number': 12}));
+      await success(
+        recents.markOpened(missing.id, readingPosition: {'page_number': 12}),
+      );
       await success(favorites.add(missing.id));
       final newFile = File(p.join(temporary.path, 'moved', 'report.pdf'))
         ..createSync(recursive: true)
@@ -144,28 +160,40 @@ void main() {
 
       expect(located?.path, newFile.path);
       expect(await success(documents.getById(missing.id)), isNull);
-      expect(await success(recents.getPosition(newFile.path)), {'page_number': 12});
+      expect(await success(recents.getPosition(newFile.path)), {
+        'page_number': 12,
+      });
       expect(await success(favorites.isFavorite(newFile.path)), isTrue);
     });
 
     test('Locate after the automatic removal brings back the reading position and the favorite', () async {
       final missing = await index('/gone/report.pdf');
-      await success(recents.markOpened(missing.id, readingPosition: {'page_number': 4}));
+      await success(
+        recents.markOpened(missing.id, readingPosition: {'page_number': 4}),
+      );
       await success(favorites.add(missing.id));
-      final newFile = File(p.join(temporary.path, 'elsewhere.pdf'))..writeAsBytesSync([1]);
+      final newFile = File(p.join(temporary.path, 'elsewhere.pdf'))
+        ..writeAsBytesSync([1]);
       var changed = 0;
 
-      final result = await relocation(picked: newFile.path, locate: true).handleMissing(
-        missing,
-        removeFromRecents: (id) async => success(recents.remove(id)),
-        onChanged: () => changed++,
-      );
+      final result = await relocation(picked: newFile.path, locate: true)
+          .handleMissing(
+            missing,
+            removeFromRecents: (id) async => success(recents.remove(id)),
+            onChanged: () => changed++,
+          );
 
       expect(result?.path, newFile.path);
-      expect(changed, 2, reason: 'once for the removal, once for the located file');
+      expect(
+        changed,
+        2,
+        reason: 'once for the removal, once for the located file',
+      );
       final recent = (await success(recents.getRecents())).single;
       expect(recent.document.path, newFile.path);
-      expect(await success(recents.getPosition(newFile.path)), {'page_number': 4});
+      expect(await success(recents.getPosition(newFile.path)), {
+        'page_number': 4,
+      });
       expect(await success(favorites.isFavorite(newFile.path)), isTrue);
     });
 
@@ -196,41 +224,55 @@ void main() {
 
     test('a file the app cannot open is refused and nothing moves', () async {
       final missing = await index('/gone/report.pdf');
-      final other = File(p.join(temporary.path, 'notes.xyz'))..writeAsBytesSync([1]);
+      final other = File(p.join(temporary.path, 'notes.xyz'))
+        ..writeAsBytesSync([1]);
 
       expect(await relocation(picked: other.path).locate(missing), isNull);
       expect(errors, ["OpenReader can't open that file."]);
       expect(await success(documents.getById(missing.id)), isNotNull);
     });
 
-    test('on Android the located file is copied into app files and kept', () async {
-      final missing = await index('/gone/report.pdf');
-      await success(recents.markOpened(missing.id));
-      final picked = File(p.join(temporary.path, 'picked-cache', 'report.pdf'))
-        ..createSync(recursive: true)
-        ..writeAsBytesSync([9, 9]);
+    test(
+      'on Android the located file is copied into app files and kept',
+      () async {
+        final missing = await index('/gone/report.pdf');
+        await success(recents.markOpened(missing.id));
+        final picked =
+            File(p.join(temporary.path, 'picked-cache', 'report.pdf'))
+              ..createSync(recursive: true)
+              ..writeAsBytesSync([9, 9]);
 
-      final located = await relocation(picked: picked.path, androidFolder: true).locate(missing);
+        final located = await relocation(
+          picked: picked.path,
+          androidFolder: true,
+        ).locate(missing);
 
-      expect(p.dirname(located!.path), incoming.path);
-      expect(p.basename(located.path), endsWith('report.pdf'));
-      expect(located.displayName, 'report.pdf');
-      expect(File(located.path).readAsBytesSync(), [9, 9]);
-      expect(await success(documents.getKeepState(located.id)), KeepState.kept);
-    });
+        expect(p.dirname(located!.path), incoming.path);
+        expect(p.basename(located.path), endsWith('report.pdf'));
+        expect(located.displayName, 'report.pdf');
+        expect(File(located.path).readAsBytesSync(), [9, 9]);
+        expect(
+          await success(documents.getKeepState(located.id)),
+          KeepState.kept,
+        );
+      },
+    );
 
-    test('a missing copy of another app is called temporary, with no Locate', () async {
-      final asked = <String>[];
-      final copy = await index(p.join(incoming.path, 'abc_shared.pdf'));
+    test(
+      'a missing copy of another app is called temporary, with no Locate',
+      () async {
+        final asked = <String>[];
+        final copy = await index(p.join(incoming.path, 'abc_shared.pdf'));
 
-      await relocation(asked: asked).handleMissing(
-        copy,
-        removeFromRecents: (_) async {},
-        onChanged: () {},
-      );
+        await relocation(asked: asked).handleMissing(
+          copy,
+          removeFromRecents: (_) async {},
+          onChanged: () {},
+        );
 
-      expect(asked, ['abc_shared.pdf|temporary=true']);
-    });
+        expect(asked, ['abc_shared.pdf|temporary=true']);
+      },
+    );
   });
 
   group('closing the reader of a copy of another app\'s file', () {
@@ -245,8 +287,9 @@ void main() {
 
     test('Keep marks it kept', () async {
       final copy = await pendingCopy();
-      await relocation(sharedDecision: const SharedCopyDecision(SharedCopyChoice.keep))
-          .onReaderClosed(copy.id, onChanged: () {});
+      await relocation(
+        sharedDecision: const SharedCopyDecision(SharedCopyChoice.keep),
+      ).onReaderClosed(copy.id, onChanged: () {});
       expect(await success(documents.getKeepState(copy.id)), KeepState.kept);
       expect(File(copy.path).existsSync(), isTrue);
     });
@@ -254,8 +297,10 @@ void main() {
     test('Save a copy marks it saved when the dialog saved, and kept when it was cancelled', () async {
       final saved = FakeSaveCopy(true);
       final copy = await pendingCopy('one.pdf');
-      await relocation(sharedDecision: const SharedCopyDecision(SharedCopyChoice.saveCopy), saveCopy: saved)
-          .onReaderClosed(copy.id, onChanged: () {});
+      await relocation(
+        sharedDecision: const SharedCopyDecision(SharedCopyChoice.saveCopy),
+        saveCopy: saved,
+      ).onReaderClosed(copy.id, onChanged: () {});
       expect(await success(documents.getKeepState(copy.id)), KeepState.saved);
       expect(saved.saved, ['one.pdf|application/pdf']);
 
@@ -264,32 +309,47 @@ void main() {
         sharedDecision: const SharedCopyDecision(SharedCopyChoice.saveCopy),
         saveCopy: FakeSaveCopy(false),
       ).onReaderClosed(cancelled.id, onChanged: () {});
-      expect(await success(documents.getKeepState(cancelled.id)), KeepState.kept);
+      expect(
+        await success(documents.getKeepState(cancelled.id)),
+        KeepState.kept,
+      );
     });
 
     test('Remove deletes the file, the row and the Recents entry, and tells the lists', () async {
       final copy = await pendingCopy();
       var changed = 0;
-      await relocation(sharedDecision: const SharedCopyDecision(SharedCopyChoice.remove))
-          .onReaderClosed(copy.id, onChanged: () => changed++);
+      await relocation(
+        sharedDecision: const SharedCopyDecision(SharedCopyChoice.remove),
+      ).onReaderClosed(copy.id, onChanged: () => changed++);
       expect(File(copy.path).existsSync(), isFalse);
       expect(await success(documents.getById(copy.id)), isNull);
       expect(await success(recents.getRecents()), isEmpty);
       expect(changed, 1);
     });
 
-    test('"Do this every time" stores the setting, except for Save a copy', () async {
-      final a = await pendingCopy('a.pdf');
-      await relocation(sharedDecision: const SharedCopyDecision(SharedCopyChoice.remove, remember: true))
-          .onReaderClosed(a.id, onChanged: () {});
-      expect(settings.action, SharedCopyAction.remove);
+    test(
+      '"Do this every time" stores the setting, except for Save a copy',
+      () async {
+        final a = await pendingCopy('a.pdf');
+        await relocation(
+          sharedDecision: const SharedCopyDecision(
+            SharedCopyChoice.remove,
+            remember: true,
+          ),
+        ).onReaderClosed(a.id, onChanged: () {});
+        expect(settings.action, SharedCopyAction.remove);
 
-      settings.action = SharedCopyAction.ask;
-      final b = await pendingCopy('b.pdf');
-      await relocation(sharedDecision: const SharedCopyDecision(SharedCopyChoice.saveCopy, remember: true))
-          .onReaderClosed(b.id, onChanged: () {});
-      expect(settings.action, SharedCopyAction.ask);
-    });
+        settings.action = SharedCopyAction.ask;
+        final b = await pendingCopy('b.pdf');
+        await relocation(
+          sharedDecision: const SharedCopyDecision(
+            SharedCopyChoice.saveCopy,
+            remember: true,
+          ),
+        ).onReaderClosed(b.id, onChanged: () {});
+        expect(settings.action, SharedCopyAction.ask);
+      },
+    );
 
     test('the setting answers without asking', () async {
       final asked = <String>[];
@@ -300,7 +360,8 @@ void main() {
 
       settings.action = SharedCopyAction.remove;
       final removed = await pendingCopy('r.pdf');
-      await relocation(asked: asked).onReaderClosed(removed.id, onChanged: () {});
+      await relocation(asked: asked)
+          .onReaderClosed(removed.id, onChanged: () {});
       expect(File(removed.path).existsSync(), isFalse);
       expect(asked, isEmpty);
     });

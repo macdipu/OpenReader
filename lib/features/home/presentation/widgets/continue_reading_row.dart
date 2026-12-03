@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/domain/models/recent_document_model.dart';
 import '../../../../core/presentation/theme/theme_extensions.dart';

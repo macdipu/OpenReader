@@ -12,18 +12,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-DocumentModel document(String name,
-        {int size = 10, int modified = 1, String? path}) =>
-    DocumentModel(
-      id: path ?? '/fixtures/$name',
-      path: path ?? '/fixtures/$name',
-      displayName: name,
-      extension: p.extension(name).substring(1),
-      category: DocumentCategory.fromExtension(p.extension(name).substring(1)),
-      sizeBytes: size,
-      modifiedAt: DateTime.fromMillisecondsSinceEpoch(modified),
-      lastSeenAt: DateTime.fromMillisecondsSinceEpoch(100),
-    );
+DocumentModel document(
+  String name, {
+  int size = 10,
+  int modified = 1,
+  String? path,
+}) => DocumentModel(
+  id: path ?? '/fixtures/$name',
+  path: path ?? '/fixtures/$name',
+  displayName: name,
+  extension: p.extension(name).substring(1),
+  category: DocumentCategory.fromExtension(p.extension(name).substring(1)),
+  sizeBytes: size,
+  modifiedAt: DateTime.fromMillisecondsSinceEpoch(modified),
+  lastSeenAt: DateTime.fromMillisecondsSinceEpoch(100),
+);
 
 Future<T> success<T>(Future<Either<Failure, T>> result) async => (await result)
     .fold((failure) => throw TestFailure(failure.message), (value) => value);
@@ -43,7 +46,9 @@ void main() {
   setUp(() async {
     temporary = await Directory.systemTemp.createTemp('openreader-db-');
     database = AppDatabase(
-        factory: databaseFactoryFfi, path: p.join(temporary.path, 'index.db'));
+      factory: databaseFactoryFfi,
+      path: p.join(temporary.path, 'index.db'),
+    );
     documents = DocumentRepositoryImpl(appDatabase: database);
     favorites = FavoriteRepositoryImpl(appDatabase: database);
     recents = RecentRepositoryImpl(appDatabase: database);
@@ -57,24 +62,34 @@ void main() {
     await temporary.delete(recursive: true);
   });
 
-  test('lookup, category counts, filtering, trimmed case-insensitive search',
-      () async {
-    expect(await success(documents.getById(a.id)), a);
-    expect(await success(documents.getById('missing')), isNull);
-    expect(await success(documents.countByCategory(DocumentCategory.pdf)), 2);
-    expect(await success(documents.countByCategory(DocumentCategory.csv)), 0);
-    expect(
+  test(
+    'lookup, category counts, filtering, trimmed case-insensitive search',
+    () async {
+      expect(await success(documents.getById(a.id)), a);
+      expect(await success(documents.getById('missing')), isNull);
+      expect(await success(documents.countByCategory(DocumentCategory.pdf)), 2);
+      expect(await success(documents.countByCategory(DocumentCategory.csv)), 0);
+      expect(
         await success(documents.getDocuments(category: DocumentCategory.pdf)),
-        [a, c]);
-    expect(await success(documents.getDocuments(query: '  ALpHa  ')), [a]);
-    expect(await success(documents.getDocuments(query: '   ')), [a, b, c]);
-    expect(
-        await success(documents.getDocuments(
-            category: DocumentCategory.text, query: 'alpha')),
-        isEmpty);
-    expect(
-        await success(documents.getDocuments(query: "' OR 1=1 --")), isEmpty);
-  });
+        [a, c],
+      );
+      expect(await success(documents.getDocuments(query: '  ALpHa  ')), [a]);
+      expect(await success(documents.getDocuments(query: '   ')), [a, b, c]);
+      expect(
+        await success(
+          documents.getDocuments(
+            category: DocumentCategory.text,
+            query: 'alpha',
+          ),
+        ),
+        isEmpty,
+      );
+      expect(
+        await success(documents.getDocuments(query: "' OR 1=1 --")),
+        isEmpty,
+      );
+    },
+  );
 
   final orders = {
     DocumentSortMode.nameAsc: [a, b, c],
@@ -87,17 +102,19 @@ void main() {
   for (final order in orders.entries) {
     test('sorts by ${order.key.name}', () async {
       expect(
-          await success(documents.getDocuments(sort: order.key)), order.value);
+        await success(documents.getDocuments(sort: order.key)),
+        order.value,
+      );
     });
   }
 
-  test('re-indexing an opened document keeps its favorite, recent entry and reading position',
-      () async {
+  test('re-indexing an opened document keeps its favorite, recent entry and reading position', () async {
     // Browsing re-indexes a document each time it's opened; an INSERT OR
     // REPLACE would delete the row first and cascade these away.
     await success(favorites.add(a.id));
     await success(
-        recents.markOpened(a.id, readingPosition: {'page': 7, 'zoom': 1.5}));
+      recents.markOpened(a.id, readingPosition: {'page': 7, 'zoom': 1.5}),
+    );
     final before = (await success(recents.getRecents())).single;
     final updated = document('Alpha.pdf', size: 99, modified: 900);
     await success(documents.indexDocument(updated));
@@ -114,10 +131,18 @@ void main() {
     await success(favorites.add(a.id));
     await success(favorites.add(b.id));
     final db = await database.database;
-    await db.update('favorite_documents', {'favorited_at': 1},
-        where: 'document_id = ?', whereArgs: [a.id]);
-    await db.update('favorite_documents', {'favorited_at': 2},
-        where: 'document_id = ?', whereArgs: [b.id]);
+    await db.update(
+      'favorite_documents',
+      {'favorited_at': 1},
+      where: 'document_id = ?',
+      whereArgs: [a.id],
+    );
+    await db.update(
+      'favorite_documents',
+      {'favorited_at': 2},
+      where: 'document_id = ?',
+      whereArgs: [b.id],
+    );
     expect(await success(favorites.getFavorites()), [b, a]);
     await success(favorites.remove(b.id));
     await success(favorites.toggle(a.id));
@@ -127,26 +152,37 @@ void main() {
     expect(await success(documents.getDocuments()), hasLength(3));
   });
 
-  test(
-      'recents round-trip positions, update, order, remove and clear independently',
-      () async {
+  test('recents round-trip positions, update, order, remove and clear independently', () async {
     await success(favorites.add(a.id));
     await success(recents.markOpened(a.id, readingPosition: {'page': 1}));
-    await success(recents.markOpened(a.id, readingPosition: {
-      'page': 2,
-      'offset': [1, 2]
-    }));
+    await success(
+      recents.markOpened(
+        a.id,
+        readingPosition: {
+          'page': 2,
+          'offset': [1, 2],
+        },
+      ),
+    );
     await success(recents.markOpened(b.id));
     final db = await database.database;
-    await db.update('recent_documents', {'last_opened_at': 1},
-        where: 'document_id = ?', whereArgs: [a.id]);
-    await db.update('recent_documents', {'last_opened_at': 2},
-        where: 'document_id = ?', whereArgs: [b.id]);
+    await db.update(
+      'recent_documents',
+      {'last_opened_at': 1},
+      where: 'document_id = ?',
+      whereArgs: [a.id],
+    );
+    await db.update(
+      'recent_documents',
+      {'last_opened_at': 2},
+      where: 'document_id = ?',
+      whereArgs: [b.id],
+    );
     final history = await success(recents.getRecents());
     expect(history.map((r) => r.document.id), [b.id, a.id]);
     expect(history.last.readingPosition, {
       'page': 2,
-      'offset': [1, 2]
+      'offset': [1, 2],
     });
     await success(recents.remove(b.id));
     expect(await success(recents.getRecents()), hasLength(1));
@@ -156,20 +192,24 @@ void main() {
     expect(await success(documents.getDocuments()), hasLength(3));
   });
 
-  test('a failed index write is reported and leaves the index and metadata intact',
-      () async {
-    await success(favorites.add(a.id));
-    final db = await database.database;
-    await db.execute(
-        "CREATE TRIGGER reject_bad BEFORE INSERT ON documents WHEN NEW.display_name = 'bad.txt' BEGIN SELECT RAISE(ABORT, 'fixture rejection'); END");
-    expect((await documents.indexDocument(document('bad.txt', size: 42))).isLeft(), isTrue);
-    expect(await success(documents.getDocuments()), [a, b, c]);
-    expect(await success(favorites.isFavorite(a.id)), isTrue);
-  });
-
   test(
-      'database failures use Failure/Either and foreign keys reject missing documents',
-      () async {
+    'a failed index write is reported and leaves the index and metadata intact',
+    () async {
+      await success(favorites.add(a.id));
+      final db = await database.database;
+      await db.execute(
+        "CREATE TRIGGER reject_bad BEFORE INSERT ON documents WHEN NEW.display_name = 'bad.txt' BEGIN SELECT RAISE(ABORT, 'fixture rejection'); END",
+      );
+      expect(
+        (await documents.indexDocument(document('bad.txt', size: 42))).isLeft(),
+        isTrue,
+      );
+      expect(await success(documents.getDocuments()), [a, b, c]);
+      expect(await success(favorites.isFavorite(a.id)), isTrue);
+    },
+  );
+
+  test('database failures use Failure/Either and foreign keys reject missing documents', () async {
     expect((await favorites.add('missing')).isLeft(), isTrue);
     expect((await recents.markOpened('missing')).isLeft(), isTrue);
     await (await database.database).close();
@@ -215,7 +255,10 @@ void main() {
     await db.execute('PRAGMA user_version = 2');
     await database.close();
 
-    expect((await success(documents.getDocuments())).map((d) => d.id), unorderedEquals([a.id, b.id]));
+    expect(
+      (await success(documents.getDocuments())).map((d) => d.id),
+      unorderedEquals([a.id, b.id]),
+    );
     expect(await success(documents.getById(c.id)), isNull);
     expect(await success(favorites.isFavorite(a.id)), isTrue);
     expect((await success(recents.getRecents())).single.document.id, b.id);

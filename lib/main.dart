@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'app/flavours/app_flavour.dart';
 import 'app/views/app.dart';

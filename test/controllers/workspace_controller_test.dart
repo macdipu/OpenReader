@@ -1,22 +1,27 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+
 import '../helpers/temp_dir.dart';
+
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:openreader/core/domain/models/document_category.dart';
 import 'package:openreader/core/domain/models/document_model.dart';
 import 'package:openreader/features/workspace/presentation/workspace_controller.dart';
 
-DocumentModel _doc(String name, {DocumentCategory category = DocumentCategory.pdf}) => DocumentModel(
-      id: name,
-      path: '/docs/$name',
-      displayName: name,
-      extension: name.split('.').last,
-      category: category,
-      sizeBytes: 1,
-      modifiedAt: DateTime(2026),
-      lastSeenAt: DateTime(2026),
-    );
+DocumentModel _doc(
+  String name, {
+  DocumentCategory category = DocumentCategory.pdf,
+}) => DocumentModel(
+  id: name,
+  path: '/docs/$name',
+  displayName: name,
+  extension: name.split('.').last,
+  category: category,
+  sizeBytes: 1,
+  modifiedAt: DateTime(2026),
+  lastSeenAt: DateTime(2026),
+);
 
 void main() {
   late WorkspaceController ws;
@@ -33,13 +38,16 @@ void main() {
 
   String? nameOf(String? id) => ws.tabById(id)?.document.displayName;
 
-  test('opening a document makes a tab, shows it and makes the workspace visible', () {
-    expect(ws.open(_doc('a.pdf')), isTrue);
-    expect(ws.tabs.length, 1);
-    expect(nameOf(ws.activeId), 'a.pdf');
-    expect(ws.visible.value, isTrue);
-    expect(opened, ['a.pdf']);
-  });
+  test(
+    'opening a document makes a tab, shows it and makes the workspace visible',
+    () {
+      expect(ws.open(_doc('a.pdf')), isTrue);
+      expect(ws.tabs.length, 1);
+      expect(nameOf(ws.activeId), 'a.pdf');
+      expect(ws.visible.value, isTrue);
+      expect(opened, ['a.pdf']);
+    },
+  );
 
   test('opening a document that is already open focuses its tab instead of adding one', () {
     ws.open(_doc('a.pdf'));
@@ -183,16 +191,22 @@ void main() {
   });
 
   group('same document twice, as an editor does', () {
-    test('splitting with a single document opens a second, independent view of it', () {
-      ws.open(_doc('a.pdf'));
-      ws.toggleSplit();
-      expect(ws.tabs.length, 2);
-      expect(ws.tabs[1].document.id, ws.tabs[0].document.id);
-      expect(ws.tabs[1].title, 'a.pdf (2)');
-      expect(ws.paneTabs[0], ws.tabs[0].id);
-      expect(ws.paneTabs[1], ws.tabs[1].id);
-      expect(opened, ['a.pdf', 'a.pdf'], reason: 'each view gets its own reader');
-    });
+    test(
+      'splitting with a single document opens a second, independent view of it',
+      () {
+        ws.open(_doc('a.pdf'));
+        ws.toggleSplit();
+        expect(ws.tabs.length, 2);
+        expect(ws.tabs[1].document.id, ws.tabs[0].document.id);
+        expect(ws.tabs[1].title, 'a.pdf (2)');
+        expect(ws.paneTabs[0], ws.tabs[0].id);
+        expect(ws.paneTabs[1], ws.tabs[1].id);
+        expect(opened, [
+          'a.pdf',
+          'a.pdf',
+        ], reason: 'each view gets its own reader');
+      },
+    );
 
     test('"split right" on a tab opens a copy in the right pane', () {
       ws
@@ -278,22 +292,35 @@ void main() {
       );
     }
 
-    test('a new session gets the tabs back, with the one that was showing', () async {
-      final first = WorkspaceController()..onInit();
-      first
-        ..open(fileDoc('a.txt'))
-        ..open(fileDoc('b.txt'))
-        ..open(fileDoc('c.txt'));
-      first.show(first.tabs[1].id);
-      await Future<void>.delayed(const Duration(milliseconds: 600));
-      first.onClose();
+    test(
+      'a new session gets the tabs back, with the one that was showing',
+      () async {
+        final first = WorkspaceController()..onInit();
+        first
+          ..open(fileDoc('a.txt'))
+          ..open(fileDoc('b.txt'))
+          ..open(fileDoc('c.txt'));
+        first.show(first.tabs[1].id);
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+        first.onClose();
 
-      final second = WorkspaceController();
-      await second.restore();
-      expect(second.tabs.map((t) => t.document.displayName), ['a.txt', 'b.txt', 'c.txt']);
-      expect(second.tabs.firstWhere((t) => t.id == second.activeId).document.displayName, 'b.txt');
-      expect(second.visible.value, isTrue);
-    });
+        final second = WorkspaceController();
+        await second.restore();
+        expect(second.tabs.map((t) => t.document.displayName), [
+          'a.txt',
+          'b.txt',
+          'c.txt',
+        ]);
+        expect(
+          second.tabs
+              .firstWhere((t) => t.id == second.activeId)
+              .document
+              .displayName,
+          'b.txt',
+        );
+        expect(second.visible.value, isTrue);
+      },
+    );
 
     test('a file that is gone is skipped, and extra views of a document are not remembered', () async {
       final first = WorkspaceController()..onInit();
@@ -341,7 +368,11 @@ void main() {
       ..open(_doc('b.pdf'))
       ..open(_doc('c.pdf'));
     ws.reorder(0, 3);
-    expect(ws.tabs.map((t) => t.document.displayName), ['b.pdf', 'c.pdf', 'a.pdf']);
+    expect(ws.tabs.map((t) => t.document.displayName), [
+      'b.pdf',
+      'c.pdf',
+      'a.pdf',
+    ]);
   });
 
   test('next and previous cycle through the tabs', () {

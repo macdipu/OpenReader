@@ -1,7 +1,7 @@
 import 'dart:async';
 import '../../../core/presentation/widgets/reader/reader_outline.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../file_information/presentation/file_information_view.dart';
 import '../../../core/presentation/widgets/reader/reader_menu_extras.dart';
 import '../../../core/presentation/utils/screen_utils.dart';

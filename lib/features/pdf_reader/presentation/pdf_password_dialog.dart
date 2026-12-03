@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 
 /// BRD §9.10 Scenario C / §13 "Wrong PDF password". Shown once per attempt

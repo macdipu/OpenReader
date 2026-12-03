@@ -24,10 +24,13 @@ class _Favorites implements FavoriteRepository {
 
 class _Recents implements RecentRepository {
   @override
-  ResultFuture<Map<String, Object?>> getPosition(String documentId) async => const Right({});
+  ResultFuture<Map<String, Object?>> getPosition(String documentId) async =>
+      const Right({});
   @override
-  ResultFuture<void> markOpened(String documentId, {Map<String, Object?> readingPosition = const {}}) async =>
-      const Right(null);
+  ResultFuture<void> markOpened(
+    String documentId, {
+    Map<String, Object?> readingPosition = const {},
+  }) async => const Right(null);
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -42,7 +45,8 @@ void main() {
   var textClosed = false;
   final repo = AppSettingsRepositoryImpl();
 
-  DocumentModel doc(String path, String ext, DocumentCategory category) => DocumentModel(
+  DocumentModel doc(String path, String ext, DocumentCategory category) =>
+      DocumentModel(
         id: path,
         path: path,
         displayName: path.split('/').last,
@@ -64,7 +68,9 @@ void main() {
   /// a load that finishes after a test changed a setting would write the old value back over it.
   Future<void> untilLoaded() async {
     final deadline = DateTime.now().add(const Duration(seconds: 10));
-    while ((text.plainText == null || pdf.status.value != StateStatus.success) && DateTime.now().isBefore(deadline)) {
+    while ((text.plainText == null ||
+            pdf.status.value != StateStatus.success) &&
+        DateTime.now().isBefore(deadline)) {
       await Future<void>.delayed(const Duration(milliseconds: 10));
     }
     // The readers also load their saved settings in the background, with no flag to wait on: give them real
@@ -81,7 +87,10 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     root = await Directory.systemTemp.createTemp('openreader-live-sync-');
     final file = File('${root.path}/a.txt')..writeAsStringSync('one\ntwo');
-    final interactions = DocumentInteractionController(favoriteRepository: _Favorites(), recentRepository: _Recents());
+    final interactions = DocumentInteractionController(
+      favoriteRepository: _Favorites(),
+      recentRepository: _Recents(),
+    );
     settings = SettingsController(recents: _Recents())..onInit();
     text = TextReaderController(
       document: doc(file.path, 'txt', DocumentCategory.text),
@@ -128,15 +137,22 @@ void main() {
       expect(text.fontSize.value, before + 4);
     });
 
-    test('PDF default mode switches an open PDF, and only when it differs', () async {
-      expect(pdf.pdf.viewMode, PdfViewMode.continuous);
-      await settings.setPdfContinuous(true);
-      expect(pdf.pdf.viewMode, PdfViewMode.continuous, reason: 'already that mode: untouched');
-      await settings.setPdfContinuous(false);
-      expect(pdf.pdf.viewMode, PdfViewMode.horizontal);
-      await settings.setPdfContinuous(true);
-      expect(pdf.pdf.viewMode, PdfViewMode.continuous);
-    });
+    test(
+      'PDF default mode switches an open PDF, and only when it differs',
+      () async {
+        expect(pdf.pdf.viewMode, PdfViewMode.continuous);
+        await settings.setPdfContinuous(true);
+        expect(
+          pdf.pdf.viewMode,
+          PdfViewMode.continuous,
+          reason: 'already that mode: untouched',
+        );
+        await settings.setPdfContinuous(false);
+        expect(pdf.pdf.viewMode, PdfViewMode.horizontal);
+        await settings.setPdfContinuous(true);
+        expect(pdf.pdf.viewMode, PdfViewMode.continuous);
+      },
+    );
 
     test('a closed reader no longer listens', () async {
       text.onClose();

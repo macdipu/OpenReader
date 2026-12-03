@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 
 import '../../core/presentation/theme/theme_extensions.dart';
@@ -14,12 +14,12 @@ const shellDestinations = [
   (
     icon: Icons.folder_outlined,
     activeIcon: Icons.folder_rounded,
-    label: 'Browse'
+    label: 'Browse',
   ),
   (
     icon: Icons.star_outline_rounded,
     activeIcon: Icons.star_rounded,
-    label: 'Library'
+    label: 'Library',
   ),
 ];
 
@@ -33,17 +33,19 @@ class DesktopSidebar extends StatelessWidget {
   /// The [<] / [>] button at the top.
   final VoidCallback onToggle;
 
-  const DesktopSidebar(
-      {super.key,
-      required this.controller,
-      required this.extended,
-      required this.onToggle});
+  const DesktopSidebar({
+    super.key,
+    required this.controller,
+    required this.extended,
+    required this.onToggle,
+  });
 
   @override
   Widget build(BuildContext context) {
     // A tablet has no keyboard shortcut to advertise.
-    final shortcut =
-        PlatformInfo.isMobile ? '' : (PlatformInfo.isMacOS ? '⌘O' : 'Ctrl+O');
+    final shortcut = PlatformInfo.isMobile
+        ? ''
+        : (PlatformInfo.isMacOS ? '⌘O' : 'Ctrl+O');
     // Keep clear of the status bar and the gesture bar on Android tablets and foldables.
     final insets = MediaQuery.paddingOf(context);
     // A phone on its side is short: drop the brand and tighten the spacing.
@@ -53,140 +55,164 @@ class DesktopSidebar extends StatelessWidget {
       width: extended ? 252 : 76,
       color: context.surfaceContainerLowest,
       padding: EdgeInsets.fromLTRB(
-          extended ? 14 : 10,
-          (short ? 8 : 16) + insets.top,
-          extended ? 14 : 10,
-          (short ? 8 : 16) + insets.bottom),
+        extended ? 14 : 10,
+        (short ? 8 : 16) + insets.top,
+        extended ? 14 : 10,
+        (short ? 8 : 16) + insets.bottom,
+      ),
       // Scrolls if even the compact rail does not fit (a very short window).
       // Labels appear only once the animated width has room for them, so expanding never clips.
-      child: LayoutBuilder(builder: (context, constraints) {
-        final extended = this.extended && constraints.maxWidth >= 190;
-        return CustomScrollView(
-          slivers: [
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _SidebarBrand(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final extended = this.extended && constraints.maxWidth >= 190;
+          return CustomScrollView(
+            slivers: [
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _SidebarBrand(
                       extended: extended,
                       onToggle: onToggle,
-                      showMark: !short || extended),
-                  SizedBox(height: short ? 8 : 20),
-                  if (extended)
-                    FilledButton(
-                      onPressed: controller.pickAndOpenFile,
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 14),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12)),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.file_open_outlined, size: 20),
-                          const SizedBox(width: 10),
-                          // Shrinks (ellipsis) before the key cap would overflow at large text sizes.
-                          const Expanded(
-                              child: Text('Open file',
-                                  maxLines: 1, overflow: TextOverflow.ellipsis)),
-                          const SizedBox(width: 8),
-                          // A key cap in the UI font: in a monospace font the O read as a zero.
-                          if (shortcut.isNotEmpty)
-                            KeyCap(shortcut,
-                                key: const ValueKey('open-file-shortcut'),
-                                dense: true,
-                                foreground: context.onPrimary
-                                    .withValues(alpha: 0.85),
-                                background: Colors.transparent,
-                                borderColor: context.onPrimary
-                                    .withValues(alpha: 0.4)),
-                        ],
-                      ),
-                    )
-                  else
-                    Tooltip(
-                      message: shortcut.isEmpty
-                          ? 'Open file'
-                          : 'Open file ($shortcut)',
-                      child: FilledButton(
+                      showMark: !short || extended,
+                    ),
+                    SizedBox(height: short ? 8 : 20),
+                    if (extended)
+                      FilledButton(
                         onPressed: controller.pickAndOpenFile,
                         style: FilledButton.styleFrom(
-                          padding: EdgeInsets.zero,
-                          minimumSize: const Size(0, 44),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 14,
+                          ),
                           shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12)),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
-                        child: const Icon(Icons.file_open_outlined, size: 22),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.file_open_outlined, size: 20),
+                            const SizedBox(width: 10),
+                            // Shrinks (ellipsis) before the key cap would overflow at large text sizes.
+                            const Expanded(
+                              child: Text(
+                                'Open file',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            // A key cap in the UI font: in a monospace font the O read as a zero.
+                            if (shortcut.isNotEmpty)
+                              KeyCap(
+                                shortcut,
+                                key: const ValueKey('open-file-shortcut'),
+                                dense: true,
+                                foreground: context.onPrimary.withValues(
+                                  alpha: 0.85,
+                                ),
+                                background: Colors.transparent,
+                                borderColor: context.onPrimary.withValues(
+                                  alpha: 0.4,
+                                ),
+                              ),
+                          ],
+                        ),
+                      )
+                    else
+                      Tooltip(
+                        message: shortcut.isEmpty
+                            ? 'Open file'
+                            : 'Open file ($shortcut)',
+                        child: FilledButton(
+                          onPressed: controller.pickAndOpenFile,
+                          style: FilledButton.styleFrom(
+                            padding: EdgeInsets.zero,
+                            minimumSize: const Size(0, 44),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: const Icon(Icons.file_open_outlined, size: 22),
+                        ),
                       ),
-                    ),
-                  SizedBox(height: short ? 12 : 24),
-                  if (extended)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                      child: Text('BROWSE',
+                    SizedBox(height: short ? 12 : 24),
+                    if (extended)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                        child: Text(
+                          'BROWSE',
                           style: context.labelSmall?.copyWith(
-                              color: context.onSurfaceVariant,
-                              letterSpacing: 1.2)),
+                            color: context.onSurfaceVariant,
+                            letterSpacing: 1.2,
+                          ),
+                        ),
+                      ),
+                    Obx(() {
+                      final workspace = Get.find<WorkspaceController>();
+                      final inWorkspace =
+                          workspace.visible.value && workspace.tabs.isNotEmpty;
+                      final openCount = workspace.tabs.length;
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (var i = 0; i < shellDestinations.length; i++)
+                            _SidebarItem(
+                              icon: shellDestinations[i].icon,
+                              activeIcon: shellDestinations[i].activeIcon,
+                              label: shellDestinations[i].label,
+                              selected:
+                                  !inWorkspace &&
+                                  controller.currentIndex.value == i,
+                              extended: extended,
+                              onTap: () => controller.changeTab(i),
+                            ),
+                          // Documents that are open in tabs, one click from anywhere.
+                          if (openCount > 0)
+                            _SidebarItem(
+                              icon: Icons.tab_outlined,
+                              activeIcon: Icons.tab_rounded,
+                              label: 'Open documents',
+                              badge: '$openCount',
+                              selected: inWorkspace,
+                              extended: extended,
+                              onTap: () => workspace.visible.value = true,
+                            ),
+                        ],
+                      );
+                    }),
+                    const Spacer(),
+                    Divider(
+                      height: short ? 12 : 24,
+                      color: context.outlineVariant,
                     ),
-                  Obx(() {
-                    final workspace = Get.find<WorkspaceController>();
-                    final inWorkspace =
-                        workspace.visible.value && workspace.tabs.isNotEmpty;
-                    final openCount = workspace.tabs.length;
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (var i = 0; i < shellDestinations.length; i++)
-                          _SidebarItem(
-                            icon: shellDestinations[i].icon,
-                            activeIcon: shellDestinations[i].activeIcon,
-                            label: shellDestinations[i].label,
-                            selected: !inWorkspace &&
-                                controller.currentIndex.value == i,
-                            extended: extended,
-                            onTap: () => controller.changeTab(i),
-                          ),
-                        // Documents that are open in tabs, one click from anywhere.
-                        if (openCount > 0)
-                          _SidebarItem(
-                            icon: Icons.tab_outlined,
-                            activeIcon: Icons.tab_rounded,
-                            label: 'Open documents',
-                            badge: '$openCount',
-                            selected: inWorkspace,
-                            extended: extended,
-                            onTap: () => workspace.visible.value = true,
-                          ),
-                      ],
-                    );
-                  }),
-                  const Spacer(),
-                  Divider(
-                      height: short ? 12 : 24, color: context.outlineVariant),
-                  Obx(() {
-                    final workspace = Get.find<WorkspaceController>();
-                    final inWorkspace =
-                        workspace.visible.value && workspace.tabs.isNotEmpty;
-                    return _SidebarItem(
-                      icon: Icons.settings_outlined,
-                      activeIcon: Icons.settings_rounded,
-                      label: 'Settings',
-                      selected: !inWorkspace &&
-                          controller.currentIndex.value ==
-                              AppShellController.settingsIndex,
-                      extended: extended,
-                      // A page of the shell, so the sidebar and the open tabs stay where they are.
-                      onTap: () => controller
-                          .changeTab(AppShellController.settingsIndex),
-                    );
-                  }),
-                ],
+                    Obx(() {
+                      final workspace = Get.find<WorkspaceController>();
+                      final inWorkspace =
+                          workspace.visible.value && workspace.tabs.isNotEmpty;
+                      return _SidebarItem(
+                        icon: Icons.settings_outlined,
+                        activeIcon: Icons.settings_rounded,
+                        label: 'Settings',
+                        selected:
+                            !inWorkspace &&
+                            controller.currentIndex.value ==
+                                AppShellController.settingsIndex,
+                        extended: extended,
+                        // A page of the shell, so the sidebar and the open tabs stay where they are.
+                        onTap: () => controller.changeTab(
+                          AppShellController.settingsIndex,
+                        ),
+                      );
+                    }),
+                  ],
+                ),
               ),
-            ),
-          ],
-        );
-      }),
+            ],
+          );
+        },
+      ),
     );
   }
 }
@@ -198,15 +224,17 @@ class _SidebarBrand extends StatelessWidget {
   /// Short windows drop the logo and keep only the toggle.
   final bool showMark;
 
-  const _SidebarBrand(
-      {required this.extended, required this.onToggle, required this.showMark});
+  const _SidebarBrand({
+    required this.extended,
+    required this.onToggle,
+    required this.showMark,
+  });
 
   @override
   Widget build(BuildContext context) {
     final mark = ClipRRect(
       borderRadius: BorderRadius.circular(9),
-      child: Image.asset('assets/icon/icon.png',
-          width: 34, height: 34),
+      child: Image.asset('assets/icon/icon.png', width: 34, height: 34),
     );
     final toggle = _SidebarToggle(extended: extended, onPressed: onToggle);
     if (!extended) {
@@ -229,8 +257,10 @@ class _SidebarBrand extends StatelessWidget {
               'OpenReader',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: context.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.2),
+              style: context.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.2,
+              ),
             ),
           ),
           toggle,
@@ -287,9 +317,10 @@ class _SidebarToggleState extends State<_SidebarToggle> {
                       : context.surfaceContainerHigh,
                   borderRadius: BorderRadius.circular(11),
                   border: Border.all(
-                      color: _hover
-                          ? context.secondary.withValues(alpha: 0.35)
-                          : Colors.transparent),
+                    color: _hover
+                        ? context.secondary.withValues(alpha: 0.35)
+                        : Colors.transparent,
+                  ),
                 ),
                 // chevron_left is "collapse"; half a turn makes it "expand".
                 child: AnimatedRotation(
@@ -299,8 +330,9 @@ class _SidebarToggleState extends State<_SidebarToggle> {
                   child: Icon(
                     Icons.chevron_left_rounded,
                     size: 22,
-                    color:
-                        _hover ? context.secondary : context.onSurfaceVariant,
+                    color: _hover
+                        ? context.secondary
+                        : context.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -342,13 +374,18 @@ class _SidebarItemState extends State<_SidebarItem> {
 
   @override
   Widget build(BuildContext context) {
-    final color =
-        widget.selected ? context.secondary : context.onSurfaceVariant;
+    final color = widget.selected
+        ? context.secondary
+        : context.onSurfaceVariant;
     final background = widget.selected
         ? context.secondaryContainer
         : (_hover ? context.surfaceContainerLow : Colors.transparent);
-    final icon = Icon(widget.selected ? widget.activeIcon : widget.icon,
-        color: color, size: 22, semanticLabel: '');
+    final icon = Icon(
+      widget.selected ? widget.activeIcon : widget.icon,
+      color: color,
+      size: 22,
+      semanticLabel: '',
+    );
     final content = widget.extended
         ? Row(
             children: [
@@ -358,17 +395,21 @@ class _SidebarItemState extends State<_SidebarItem> {
                 child: Text(
                   widget.label,
                   style: context.bodyMedium?.copyWith(
-                    color:
-                        widget.selected ? context.secondary : context.onSurface,
-                    fontWeight:
-                        widget.selected ? FontWeight.w700 : FontWeight.w500,
+                    color: widget.selected
+                        ? context.secondary
+                        : context.onSurface,
+                    fontWeight: widget.selected
+                        ? FontWeight.w700
+                        : FontWeight.w500,
                   ),
                 ),
               ),
               if (widget.badge != null)
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: widget.selected
                         ? context.secondary
@@ -416,9 +457,11 @@ class _SidebarItemState extends State<_SidebarItem> {
                     alignment: Alignment.centerLeft,
                     children: [
                       Padding(
-                          padding: EdgeInsets.symmetric(
-                              horizontal: widget.extended ? 14 : 0),
-                          child: content),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: widget.extended ? 14 : 0,
+                        ),
+                        child: content,
+                      ),
                       if (widget.selected)
                         Positioned(
                           left: 0,
@@ -428,7 +471,8 @@ class _SidebarItemState extends State<_SidebarItem> {
                             decoration: BoxDecoration(
                               color: context.secondary,
                               borderRadius: const BorderRadius.horizontal(
-                                  right: Radius.circular(3)),
+                                right: Radius.circular(3),
+                              ),
                             ),
                           ),
                         ),

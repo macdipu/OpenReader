@@ -53,30 +53,39 @@ void main() {
     expect(await repo.getHistoryRetentionDays(), isNull);
   });
 
-  test('clearPreferencesKeepingSetup resets preferences and keeps the setup flags', () async {
-    await repo.setOnboardingComplete(true);
-    await repo.setAutoScanned(true);
-    await repo.setCacheCapMb(64);
-    await repo.clearPreferencesKeepingSetup();
-    expect(await repo.hasCompletedOnboarding(), isTrue);
-    expect(await repo.hasAutoScanned(), isTrue);
-    expect(await repo.getCacheCapMb(), isNull);
-    await repo.clearSettings();
-    expect(await repo.hasCompletedOnboarding(), isFalse);
-    expect(await repo.hasAutoScanned(), isFalse);
-  });
+  test(
+    'clearPreferencesKeepingSetup resets preferences and keeps the setup flags',
+    () async {
+      await repo.setOnboardingComplete(true);
+      await repo.setAutoScanned(true);
+      await repo.setCacheCapMb(64);
+      await repo.clearPreferencesKeepingSetup();
+      expect(await repo.hasCompletedOnboarding(), isTrue);
+      expect(await repo.hasAutoScanned(), isTrue);
+      expect(await repo.getCacheCapMb(), isNull);
+      await repo.clearSettings();
+      expect(await repo.hasCompletedOnboarding(), isFalse);
+      expect(await repo.hasAutoScanned(), isFalse);
+    },
+  );
 
-  test('hide thumbnails: default off, round-trips, removed by both clears', () async {
-    expect(await repo.getHideThumbnails(), isFalse);
-    await repo.setHideThumbnails(true);
-    expect(await repo.getHideThumbnails(), isTrue);
-    expect((await SharedPreferences.getInstance()).getKeys(), everyElement(startsWith('app_settings:')));
-    await repo.clearPreferencesKeepingSetup();
-    expect(await repo.getHideThumbnails(), isFalse);
-    expect((await SharedPreferences.getInstance()).getKeys(), isEmpty);
-    await repo.setHideThumbnails(true);
-    await repo.clearSettings();
-    expect(await repo.getHideThumbnails(), isFalse);
-    expect((await SharedPreferences.getInstance()).getKeys(), isEmpty);
-  });
+  test(
+    'hide thumbnails: default off, round-trips, removed by both clears',
+    () async {
+      expect(await repo.getHideThumbnails(), isFalse);
+      await repo.setHideThumbnails(true);
+      expect(await repo.getHideThumbnails(), isTrue);
+      expect(
+        (await SharedPreferences.getInstance()).getKeys(),
+        everyElement(startsWith('app_settings:')),
+      );
+      await repo.clearPreferencesKeepingSetup();
+      expect(await repo.getHideThumbnails(), isFalse);
+      expect((await SharedPreferences.getInstance()).getKeys(), isEmpty);
+      await repo.setHideThumbnails(true);
+      await repo.clearSettings();
+      expect(await repo.getHideThumbnails(), isFalse);
+      expect((await SharedPreferences.getInstance()).getKeys(), isEmpty);
+    },
+  );
 }

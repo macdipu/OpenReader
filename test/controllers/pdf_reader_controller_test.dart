@@ -14,11 +14,15 @@ import 'package:openreader/features/pdf_reader/presentation/pdf_reader_controlle
 import 'package:openreader/services/utilities/app_private_paths.dart';
 import 'package:dartz/dartz.dart';
 import 'package:fake_async/fake_async.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import '../helpers/temp_dir.dart';
+
 import 'package:get/get.dart';
 import 'package:path/path.dart' as p;
+
+import '../helpers/test_get_app.dart';
 
 // These tests don't open a document (universal_document_viewer's own tests cover the
 // PDF engine against real PDFium). They cover the logic around it:
@@ -51,10 +55,14 @@ class FixtureRecents implements RecentRepository {
   Completer<void>? holdSave;
 
   @override
-  ResultFuture<Map<String, Object?>> getPosition(String documentId) async => Right(position);
+  ResultFuture<Map<String, Object?>> getPosition(String documentId) async =>
+      Right(position);
 
   @override
-  ResultFuture<void> markOpened(String documentId, {Map<String, Object?> readingPosition = const {}}) async {
+  ResultFuture<void> markOpened(
+    String documentId, {
+    Map<String, Object?> readingPosition = const {},
+  }) async {
     await holdSave?.future;
     markOpenedCalls++;
     lastMarkedId = documentId;
@@ -83,7 +91,8 @@ class FixtureSettings implements AppSettingsRepository {
   Future<bool> getDefaultContinuousScroll() async => continuous;
 
   @override
-  Future<void> setDefaultContinuousScroll(bool value) async => continuous = value;
+  Future<void> setDefaultContinuousScroll(bool value) async =>
+      continuous = value;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -132,7 +141,12 @@ void main() {
       privatePaths: AppPrivatePaths.fixed(const []),
     );
     settings = FixtureSettings();
-    controller = PdfReaderController(document: document, recentRepository: recents, interactions: interactions, settingsRepository: settings);
+    controller = PdfReaderController(
+      document: document,
+      recentRepository: recents,
+      interactions: interactions,
+      settingsRepository: settings,
+    );
   });
 
   tearDown(() async {
@@ -175,7 +189,9 @@ void main() {
   group('reading position persistence', () {
     test('onPageChanged saves after a 2 second debounce', () {
       fakeAsync((async) {
-        controller.pdf.onPageChanged(5); // ignore: invalid_use_of_internal_member
+        controller.pdf.onPageChanged(
+          5,
+        ); // ignore: invalid_use_of_internal_member
         expect(controller.currentPage.value, 5);
         expect(recents.markOpenedCalls, 0);
 
@@ -185,34 +201,49 @@ void main() {
         async.elapse(const Duration(seconds: 1, milliseconds: 1));
         expect(recents.markOpenedCalls, 1);
         expect(recents.lastMarkedId, document.id);
-        expect(recents.lastReadingPosition, {'page_number': 5, 'view_mode': 'continuous'});
+        expect(recents.lastReadingPosition, {
+          'page_number': 5,
+          'view_mode': 'continuous',
+        });
       });
     });
 
-    test('a new page change resets the debounce and only the latest page is saved', () {
-      fakeAsync((async) {
-        controller.pdf.onPageChanged(2); // ignore: invalid_use_of_internal_member
-        async.elapse(const Duration(seconds: 1));
-        controller.pdf.onPageChanged(3); // ignore: invalid_use_of_internal_member
-        async.elapse(const Duration(seconds: 1, milliseconds: 1));
+    test(
+      'a new page change resets the debounce and only the latest page is saved',
+      () {
+        fakeAsync((async) {
+          controller.pdf.onPageChanged(
+            2,
+          ); // ignore: invalid_use_of_internal_member
+          async.elapse(const Duration(seconds: 1));
+          controller.pdf.onPageChanged(
+            3,
+          ); // ignore: invalid_use_of_internal_member
+          async.elapse(const Duration(seconds: 1, milliseconds: 1));
+          expect(recents.markOpenedCalls, 0);
+
+          async.elapse(const Duration(seconds: 1));
+          expect(recents.markOpenedCalls, 1);
+          expect(recents.lastReadingPosition, {
+            'page_number': 3,
+            'view_mode': 'continuous',
+          });
+        });
+      },
+    );
+
+    test(
+      'restore off: closing without moving keeps the stored position',
+      () async {
+        settings.restore = false;
+        controller.onInit();
+        await Future<void>.delayed(Duration.zero);
+        controller.pdf.debugSetPages(pageCount: 3, currentPage: 1);
+        controller.onClose();
+        await Future<void>.delayed(Duration.zero);
         expect(recents.markOpenedCalls, 0);
-
-        async.elapse(const Duration(seconds: 1));
-        expect(recents.markOpenedCalls, 1);
-        expect(recents.lastReadingPosition, {'page_number': 3, 'view_mode': 'continuous'});
-      });
-    });
-
-
-    test('restore off: closing without moving keeps the stored position', () async {
-      settings.restore = false;
-      controller.onInit();
-      await Future<void>.delayed(Duration.zero);
-      controller.pdf.debugSetPages(pageCount: 3, currentPage: 1);
-      controller.onClose();
-      await Future<void>.delayed(Duration.zero);
-      expect(recents.markOpenedCalls, 0);
-    });
+      },
+    );
 
     test('restore off: a position is saved once the user has moved', () async {
       settings.restore = false;
@@ -233,30 +264,44 @@ void main() {
       expect(recents.markOpenedCalls, 0);
     });
 
-    test('onClose persists the current page once the document is ready', () async {
-      controller.pdf.debugSetPages(pageCount: 3, currentPage: 3);
-      controller.onClose();
-      await Future<void>.delayed(Duration.zero);
-      expect(recents.markOpenedCalls, 1);
-      expect(recents.lastReadingPosition, {'page_number': 3, 'page_count': 3, 'view_mode': 'continuous'});
-    });
+    test(
+      'onClose persists the current page once the document is ready',
+      () async {
+        controller.pdf.debugSetPages(pageCount: 3, currentPage: 3);
+        controller.onClose();
+        await Future<void>.delayed(Duration.zero);
+        expect(recents.markOpenedCalls, 1);
+        expect(recents.lastReadingPosition, {
+          'page_number': 3,
+          'page_count': 3,
+          'view_mode': 'continuous',
+        });
+      },
+    );
   });
 
   group('history refresh on close (HOME-RECENTS)', () {
-    test('readerClosed fires only after the final position save has landed', () async {
-      controller.pdf.debugSetPages(pageCount: 8, currentPage: 6);
-      recents.holdSave = Completer<void>();
-      final before = interactions.readerClosed.value;
-      controller.onClose();
-      await Future<void>.delayed(Duration.zero);
-      expect(interactions.readerClosed.value, before, reason: 'save still in flight');
+    test(
+      'readerClosed fires only after the final position save has landed',
+      () async {
+        controller.pdf.debugSetPages(pageCount: 8, currentPage: 6);
+        recents.holdSave = Completer<void>();
+        final before = interactions.readerClosed.value;
+        controller.onClose();
+        await Future<void>.delayed(Duration.zero);
+        expect(
+          interactions.readerClosed.value,
+          before,
+          reason: 'save still in flight',
+        );
 
-      recents.holdSave!.complete();
-      await Future<void>.delayed(Duration.zero);
-      await Future<void>.delayed(Duration.zero);
-      expect(recents.lastReadingPosition?['page_number'], 6);
-      expect(interactions.readerClosed.value, before + 1);
-    });
+        recents.holdSave!.complete();
+        await Future<void>.delayed(Duration.zero);
+        await Future<void>.delayed(Duration.zero);
+        expect(recents.lastReadingPosition?['page_number'], 6);
+        expect(interactions.readerClosed.value, before + 1);
+      },
+    );
 
     test('readerClosed fires at once when there is nothing to save', () {
       final before = interactions.readerClosed.value;
@@ -266,16 +311,19 @@ void main() {
   });
 
   group('night mode and fullscreen (UX-33)', () {
-    test('night mode starts from the saved preference and is saved when toggled', () async {
-      settings.nightMode = true;
-      controller.onInit();
-      await Future<void>.delayed(Duration.zero);
-      await Future<void>.delayed(Duration.zero);
-      expect(controller.nightMode.value, isTrue);
-      controller.toggleNightMode();
-      expect(controller.nightMode.value, isFalse);
-      expect(settings.nightMode, isFalse);
-    });
+    test(
+      'night mode starts from the saved preference and is saved when toggled',
+      () async {
+        settings.nightMode = true;
+        controller.onInit();
+        await Future<void>.delayed(Duration.zero);
+        await Future<void>.delayed(Duration.zero);
+        expect(controller.nightMode.value, isTrue);
+        controller.toggleNightMode();
+        expect(controller.nightMode.value, isFalse);
+        expect(settings.nightMode, isFalse);
+      },
+    );
 
     test('fullscreen hides the thumbnails and is left on close', () {
       controller.showThumbnails.value = true;
@@ -313,7 +361,11 @@ void main() {
       controller.resetZoom();
       controller.rotateClockwise();
       controller.rotateCounterclockwise();
-      expect(controller.canZoomOut, isFalse, reason: 'page width is the smallest zoom');
+      expect(
+        controller.canZoomOut,
+        isFalse,
+        reason: 'page width is the smallest zoom',
+      );
       expect(controller.canZoomIn, isTrue);
       controller.zoom.value = PdfController.zoomSteps.last;
       expect(controller.canZoomIn, isFalse);
@@ -321,7 +373,11 @@ void main() {
     });
 
     test('Fit width fills the window, and pressed again returns to the reading column', () {
-      expect(controller.fillWindow.value, isFalse, reason: 'the reading column is the default');
+      expect(
+        controller.fillWindow.value,
+        isFalse,
+        reason: 'the reading column is the default',
+      );
       controller.fitWidth();
       expect(controller.fillWindow.value, isTrue);
       controller.fitWidth();
@@ -346,19 +402,26 @@ void main() {
       expect(controller.viewMode.value, PdfViewMode.horizontal);
     });
 
-    test('a toggle made before the default loads is not overridden by it', () async {
-      controller.onInit();
-      controller.toggleViewMode();
-      await Future<void>.delayed(Duration.zero);
-      await Future<void>.delayed(Duration.zero);
-      expect(controller.viewMode.value, PdfViewMode.horizontal);
-    });
+    test(
+      'a toggle made before the default loads is not overridden by it',
+      () async {
+        controller.onInit();
+        controller.toggleViewMode();
+        await Future<void>.delayed(Duration.zero);
+        await Future<void>.delayed(Duration.zero);
+        expect(controller.viewMode.value, PdfViewMode.horizontal);
+      },
+    );
 
     test('toggling saves the mode with the position', () async {
       controller.pdf.debugSetPages(pageCount: 10, currentPage: 4);
       controller.toggleViewMode();
       await Future<void>.delayed(Duration.zero);
-      expect(recents.lastReadingPosition, {'page_number': 4, 'page_count': 10, 'view_mode': 'horizontal'});
+      expect(recents.lastReadingPosition, {
+        'page_number': 4,
+        'page_count': 10,
+        'view_mode': 'horizontal',
+      });
     });
   });
 
@@ -399,24 +462,50 @@ void main() {
       expect(controller.isFavorite, isTrue);
     });
 
-    testWidgets('share blocks on a missing file before reaching the share sheet', (tester) async {
-      await tester.pumpWidget(const GetMaterialApp(home: Scaffold(body: SizedBox())));
-      final missingController = PdfReaderController(document: missingDocument, recentRepository: recents, interactions: interactions, settingsRepository: FixtureSettings());
-      await missingController.share();
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('This file may have been moved or deleted.'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 4));
-    });
+    testWidgets(
+      'share blocks on a missing file before reaching the share sheet',
+      (tester) async {
+        await tester.pumpWidget(
+          const TestGetApp(home: Scaffold(body: SizedBox())),
+        );
+        final missingController = PdfReaderController(
+          document: missingDocument,
+          recentRepository: recents,
+          interactions: interactions,
+          settingsRepository: FixtureSettings(),
+        );
+        await missingController.share();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(
+          find.text('This file may have been moved or deleted.'),
+          findsOneWidget,
+        );
+        await tester.pump(const Duration(seconds: 4));
+      },
+    );
 
-    testWidgets('openWith blocks on a missing file before reaching the chooser', (tester) async {
-      await tester.pumpWidget(const GetMaterialApp(home: Scaffold(body: SizedBox())));
-      final missingController = PdfReaderController(document: missingDocument, recentRepository: recents, interactions: interactions, settingsRepository: FixtureSettings());
-      await missingController.openWith();
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('This file may have been moved or deleted.'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 4));
-    });
+    testWidgets(
+      'openWith blocks on a missing file before reaching the chooser',
+      (tester) async {
+        await tester.pumpWidget(
+          const TestGetApp(home: Scaffold(body: SizedBox())),
+        );
+        final missingController = PdfReaderController(
+          document: missingDocument,
+          recentRepository: recents,
+          interactions: interactions,
+          settingsRepository: FixtureSettings(),
+        );
+        await missingController.openWith();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(
+          find.text('This file may have been moved or deleted.'),
+          findsOneWidget,
+        );
+        await tester.pump(const Duration(seconds: 4));
+      },
+    );
   });
 }
