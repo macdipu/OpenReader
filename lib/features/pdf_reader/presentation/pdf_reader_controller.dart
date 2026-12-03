@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:get/get.dart';
 import 'package:printing/printing.dart';
 import '../../../core/presentation/widgets/snackbar/custom_snackbar.dart';
@@ -20,6 +21,8 @@ import '../../../core/presentation/controllers/reader_preferences.dart';
 import '../../../core/presentation/utils/state_status.dart';
 import '../../../core/presentation/widgets/show_dialog/show_dialog.dart';
 import 'pdf_password_dialog.dart';
+import '../../ocr/data/ocr_result_store.dart';
+import '../../ocr/ocr_progress.dart';
 import '../../ocr/ocr_recognizers.dart';
 
 /// Drives the PDF reader (BRD 9.10, ODF-011/012, ODF-008 for PDF).
@@ -35,19 +38,23 @@ class PdfReaderController extends BaseController with ReaderFullscreen, ReaderNi
   final RecentRepository _recentRepository;
   final DocumentInteractionController _interactions;
   final AppSettingsRepository _settingsRepository;
+  final OcrResultStore _ocrStore;
 
   PdfReaderController({
     required this.document,
     RecentRepository? recentRepository,
     DocumentInteractionController? interactions,
     AppSettingsRepository? settingsRepository,
-  })  : _recentRepository = recentRepository ?? RecentRepositoryImpl(),
+    OcrResultStore? ocrStore,
+    TextRecognizer? textRecognizer,
+  })  : _ocrStore = ocrStore ?? OcrResultStore(),
+        _recentRepository = recentRepository ?? RecentRepositoryImpl(),
         _interactions = interactions ?? Get.find<DocumentInteractionController>(),
         _settingsRepository = settingsRepository ?? AppSettingsRepositoryImpl() {
     pdf = PdfController(
       onPositionChanged: _onPositionChanged,
       passwordProvider: providePassword,
-      textRecognizer: OcrRecognizers.platform(),
+      textRecognizer: textRecognizer ?? OcrRecognizers.platform(),
     )..addListener(_mirror);
   }
 
@@ -68,7 +75,9 @@ class PdfReaderController extends BaseController with ReaderFullscreen, ReaderNi
   final zoom = 1.0.obs;
 
   void _mirror() {
-    isReady.value = pdf.status == DocumentStatus.ready;
+    final ready = pdf.status == DocumentStatus.ready;
+    if (ready && !isReady.value) unawaited(_restoreOcr());
+    isReady.value = ready;
     currentPage.value = pdf.currentPage;
     pageCount.value = pdf.pageCount;
     viewMode.value = pdf.viewMode;
@@ -77,6 +86,56 @@ class PdfReaderController extends BaseController with ReaderFullscreen, ReaderNi
   }
 
   final showThumbnails = false.obs;
+
+  /// Where a read of several pages is, for the banner; null when none runs.
+  final ocrBatch = ValueNotifier<OcrBatch?>(null);
+  bool _ocrCancelled = false;
+
+  /// Whether the device can read text in pictures, so the menu offers it.
+  bool get canExtractText => pdf.canRecognize;
+
+  /// Gives back the pages read in an earlier visit, so a scan is not read again.
+  Future<void> _restoreOcr() async {
+    if (!pdf.canRecognize) return;
+    final kept = await _ocrStore.load(document);
+    if (isClosed) return;
+    kept.forEach(pdf.restoreOcr);
+  }
+
+  /// Reads the text of [pages] (from 0) and keeps it. A page read before, or in a longer read one
+  /// that has text of its own, is skipped. Returns the pages that gave text.
+  Future<int> extractText(List<int> pages) async {
+    if (ocrBatch.value != null || !pdf.canRecognize || pages.isEmpty) return 0;
+    _ocrCancelled = false;
+    final many = pages.length > 1;
+    var done = 0;
+    var withText = 0;
+    try {
+      for (final page in pages) {
+        if (_ocrCancelled || isClosed) break;
+        if (many) ocrBatch.value = OcrBatch(done: done, total: pages.length, current: page);
+        final skip = many ? !await pdf.pageNeedsOcr(page) : pdf.ocrStatusOf(page) == PdfOcrStatus.done;
+        if (!skip) {
+          final found = await pdf.recognizePage(page);
+          if (found) withText++;
+          if (pdf.ocrStatusOf(page) == PdfOcrStatus.done && pdf.rotation == 0) {
+            await _ocrStore.save(document, page, pdf.ocrLinesOf(page) ?? const []);
+          }
+        }
+        done++;
+      }
+    } finally {
+      ocrBatch.value = null;
+    }
+    return withText;
+  }
+
+  /// Stops [extractText] after the page being read.
+  void cancelExtractText() {
+    _ocrCancelled = true;
+    final batch = ocrBatch.value;
+    if (batch != null) pdf.cancelOcr(batch.current);
+  }
 
   /// The page fills the whole window instead of the reading column ([ReaderSafeZone]); set by
   /// [fitWidth], for this reading session only.
@@ -276,7 +335,9 @@ class PdfReaderController extends BaseController with ReaderFullscreen, ReaderNi
     unawaited(_preferenceSync?.cancel());
     _positionSaveDebounce?.cancel();
     _interactions.readerClosedAfter(pdf.pageCount > 0 ? _savePosition() : null, documentId: document.id);
+    _ocrCancelled = true;
     pdf.dispose();
+    ocrBatch.dispose();
     super.onClose();
   }
 }

@@ -11,13 +11,31 @@ import '../ocr_recognizers.dart';
 /// device has no recognizer (CR-READER-SELECT-OCR SO-13).
 class OcrPageBanner extends StatefulWidget {
   /// Watches [controller]'s current page.
-  const OcrPageBanner({super.key, required this.controller, this.onNoText, this.progress});
+  const OcrPageBanner({
+    super.key,
+    required this.controller,
+    this.onNoText,
+    this.progress,
+    this.onExtract,
+    this.batch,
+    this.onCancelBatch,
+  });
 
   /// The open PDF.
   final PdfController controller;
 
   /// Called when a read finished and found no text on the page.
   final VoidCallback? onNoText;
+
+  /// Called by Extract text, for the app to ask what to read (this page, all, a range). Null: the
+  /// page in view is read at once.
+  final VoidCallback? onExtract;
+
+  /// Where a read of several pages is; null or empty when there is none.
+  final ValueListenable<OcrBatch?>? batch;
+
+  /// Stops the read of several pages.
+  final VoidCallback? onCancelBatch;
 
   /// What the reading has found so far, for the line count (the platform engine's when null).
   final ValueListenable<OcrProgress?>? progress;
@@ -29,6 +47,10 @@ class OcrPageBanner extends StatefulWidget {
 class _OcrPageBannerState extends State<OcrPageBanner> {
   final _needs = <int, bool>{};
   int? _checking;
+
+  /// The offer was closed: it stays away for this document until the app opens it again. OCR is
+  /// still there from the app's menu.
+  bool _dismissed = false;
 
   PdfController get _pdf => widget.controller;
   int get _page => _pdf.currentPage - 1;
@@ -83,6 +105,12 @@ class _OcrPageBannerState extends State<OcrPageBanner> {
 
   @override
   Widget build(BuildContext context) {
+    final batch = widget.batch;
+    if (batch == null) return _build(context, null);
+    return ValueListenableBuilder<OcrBatch?>(valueListenable: batch, builder: (context, value, _) => _build(context, value));
+  }
+
+  Widget _build(BuildContext context, OcrBatch? batch) {
     if (!_pdf.canRecognize || _pdf.pageCount == 0) return const SizedBox.shrink();
     final page = _page;
     final status = _pdf.ocrStatusOf(page);
@@ -90,6 +118,7 @@ class _OcrPageBannerState extends State<OcrPageBanner> {
     final text = Theme.of(context).textTheme;
 
     final Widget? content = switch (status) {
+      _ when batch != null => _batchRow(batch, text, scheme),
       PdfOcrStatus.running => Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -130,14 +159,20 @@ class _OcrPageBannerState extends State<OcrPageBanner> {
         ],
       ),
       PdfOcrStatus.done => null,
-      _ when _needs[page] == true => Row(
+      _ when _needs[page] == true && !_dismissed => Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.document_scanner_outlined, color: scheme.primary, size: 20),
           const SizedBox(width: 10),
           Flexible(child: Text('This page is a picture, so its text can’t be selected', style: text.bodyMedium)),
           const SizedBox(width: 8),
-          FilledButton.tonal(onPressed: _extract, child: const Text('Extract text')),
+          FilledButton.tonal(onPressed: widget.onExtract ?? _extract, child: const Text('Extract text')),
+          IconButton(
+            tooltip: 'Dismiss',
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(Icons.close_rounded, size: 20),
+            onPressed: () => setState(() => _dismissed = true),
+          ),
         ],
       ),
       _ => null,
@@ -154,6 +189,31 @@ class _OcrPageBannerState extends State<OcrPageBanner> {
           child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: content),
         ),
       ),
+    );
+  }
+
+  Widget _batchRow(OcrBatch batch, TextTheme text, ColorScheme scheme) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.5)),
+        const SizedBox(width: 12),
+        Flexible(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Reading page ${batch.current + 1}…', style: text.bodyMedium),
+              Text(
+                '${batch.done} of ${batch.total} done',
+                style: text.labelMedium?.copyWith(color: scheme.primary, fontWeight: FontWeight.w700),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        TextButton(onPressed: widget.onCancelBatch, child: const Text('Cancel')),
+      ],
     );
   }
 }

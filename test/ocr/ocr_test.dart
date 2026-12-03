@@ -111,6 +111,7 @@ void main() {
       TextRecognizer? recognizer, {
       ValueNotifier<OcrProgress?>? progress,
       bool reduceMotion = false,
+      VoidCallback? onExtract,
     }) async {
       final controller = PdfController(textRecognizer: recognizer);
       addTearDown(() => tester.runAsync(() async => controller.dispose()));
@@ -129,7 +130,7 @@ void main() {
                   ),
                   Align(
                     alignment: Alignment.topCenter,
-                    child: OcrPageBanner(controller: controller, progress: progress),
+                    child: OcrPageBanner(controller: controller, progress: progress, onExtract: onExtract),
                   ),
                 ],
               ),
@@ -173,6 +174,32 @@ void main() {
       expect(controller.ocrStatusOf(3), PdfOcrStatus.done);
       expect(find.text('Extract text'), findsNothing);
       expect(await tester.runAsync(controller.allText), contains('Scanned words'));
+    });
+
+    testWidgets('the offer can be dismissed, and stays away', (tester) async {
+      final fake = _Fake();
+      final controller = await open(tester, fake);
+      unawaited(controller.jumpToPage(4));
+      await settle(tester);
+      expect(find.text('Extract text'), findsOneWidget);
+      await tester.tap(find.byTooltip('Dismiss'));
+      await settle(tester);
+      expect(find.text('Extract text'), findsNothing);
+      expect(fake.calls, 0, reason: 'dismissing reads nothing');
+      // Still a scan, still readable by hand.
+      expect(await tester.runAsync(() => controller.pageNeedsOcr(3)), isTrue);
+    });
+
+    testWidgets('with onExtract, Extract text asks the app instead of reading', (tester) async {
+      final fake = _Fake();
+      var asked = 0;
+      final controller = await open(tester, fake, onExtract: () => asked++);
+      unawaited(controller.jumpToPage(4));
+      await settle(tester);
+      await tester.tap(find.text('Extract text'));
+      await settle(tester);
+      expect(asked, 1);
+      expect(fake.calls, 0);
     });
 
     testWidgets('while reading it shows progress and Cancel', (tester) async {
