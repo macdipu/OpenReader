@@ -20,6 +20,7 @@ import '../../../core/presentation/widgets/app_shortcuts.dart';
 import '../../ocr/presentation/ocr_page_banner.dart';
 import '../../ocr/presentation/ocr_actions.dart';
 import '../../ocr/presentation/ocr_scan_overlay.dart';
+import '../../ocr/presentation/ocr_scope_sheet.dart';
 
 /// BRD §9.10 PDF Reader Screen (DESIGN_SPEC.md #09 / #14 - light + AMOLED).
 class PdfReaderView extends GetView<PdfReaderController> {
@@ -86,7 +87,13 @@ class PdfReaderView extends GetView<PdfReaderController> {
                           alignment: Alignment.topCenter,
                           child: Padding(
                             padding: const EdgeInsets.all(12),
-                            child: OcrPageBanner(controller: controller.pdf, onNoText: showNoTextFound),
+                            child: OcrPageBanner(
+                              controller: controller.pdf,
+                              onNoText: showNoTextFound,
+                              onExtract: () => unawaited(_extractText(context, controller)),
+                              batch: controller.ocrBatch,
+                              onCancelBatch: controller.cancelExtractText,
+                            ),
                           ),
                         ),
                       if (controller.showThumbnails.value && !controller.isFullscreen.value)
@@ -221,6 +228,7 @@ class _ReaderAppBar extends StatelessWidget implements PreferredSizeWidget {
             const PopupMenuItem(value: _ReaderAction.openWith, child: Text('Open With')),
             PopupMenuItem(value: _ReaderAction.print, child: Text('Print…')),
             PopupMenuItem(value: _ReaderAction.rotateLeft, child: Text('Rotate left')),
+            if (controller.canExtractText) PopupMenuItem(value: _ReaderAction.extractText, child: Text('Extract text…')),
             PopupMenuItem(value: _ReaderAction.fileInfo, child: Text('File information')),
             if (showInFolderAvailable) PopupMenuItem(value: _ReaderAction.showInFolder, child: Text(showInFolderLabel)),
           ],
@@ -242,6 +250,8 @@ class _ReaderAppBar extends StatelessWidget implements PreferredSizeWidget {
         unawaited(controller.printDocument());
       case _ReaderAction.rotateLeft:
         controller.rotateCounterclockwise();
+      case _ReaderAction.extractText:
+        unawaited(_extractText(context, controller));
       case _ReaderAction.fileInfo:
         unawaited(showFileInformationSheet(context, controller.document));
       case _ReaderAction.showInFolder:
@@ -250,7 +260,19 @@ class _ReaderAppBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-enum _ReaderAction { share, openWith, rotateLeft, print, fileInfo, showInFolder }
+/// Asks which pages to read, reads them and says how it went.
+Future<void> _extractText(BuildContext context, PdfReaderController controller) async {
+  final pages = await showOcrScopeSheet(context, currentPage: controller.currentPage.value, pageCount: controller.pageCount.value);
+  if (pages == null) return;
+  final withText = await controller.extractText(pages);
+  if (pages.length > 1) {
+    showExtractDone(withText);
+  } else if (withText == 0 && controller.pdf.ocrStatusOf(pages.first) == PdfOcrStatus.done) {
+    showNoTextFound();
+  }
+}
+
+enum _ReaderAction { share, openWith, rotateLeft, extractText, print, fileInfo, showInFolder }
 
 class _SearchStatusBar extends StatelessWidget {
   final PdfReaderController controller;

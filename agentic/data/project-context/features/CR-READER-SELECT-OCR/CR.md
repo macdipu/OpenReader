@@ -55,3 +55,10 @@ Kit release is a minor version (0.3.0), additive, no new dependency. Publishing 
 - Q3: no per-language work. OCR supports only the languages the engines' own models support; the resolver just picks among installed/supported models, and Bengali is not a goal.
 - Q4: image viewer is not needed (dropped, not only deferred).
 - OCR has no "Enable OCR" setting: it is always on where the platform has an engine (user, 2026-11-22).
+
+## Follow-up: manual Extract text and kept results (2026-12-03, user report)
+Reported on an Android PDF scan: the "This page is a picture" banner could not be dismissed; Extract text read only the page in view; once dismissed there was no way to scan by hand; and each open read the same scan again.
+- **SO-17 (OpenReader):** the banner has a Dismiss button (for the document's open session). The reader's ⋮ menu has "Extract text…" wherever an engine exists, so a dismissed offer is never the end. Extract text, from the banner or the menu, asks: this page, whole document, or a page range (`ocr_scope_sheet.dart`). A longer read shows "Reading page N / x of y done" with Cancel; pages that already have text or were read are skipped.
+- **SO-18 (Kit, additive):** `PdfController.ocrLinesOf(page)` and `restoreOcr(page, lines)`, `PdfOcrLine` exported. The package stores nothing. Unreleased: listed under "Unreleased" in the Kit CHANGELOG; the version bump and publish need the owner's approval.
+- **SO-19 (OpenReader):** `ocr_pages` table (database v5), `OcrResultStore`: text and boxes per document and page, tied to the file's size and modified time (a changed file drops them). Restored on open; not saved while the pages are rotated. Sidecar data only, the file is never written.
+- **Release gate:** OpenReader needs the new Kit calls, so it can only be released against the published Kit version that has them. Local development uses `pubspec_overrides.yaml` (git-ignored); `pubspec.lock` must be restored before committing.

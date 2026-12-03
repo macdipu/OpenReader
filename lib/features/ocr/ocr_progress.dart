@@ -27,3 +27,13 @@ class OcrProgress {
   /// 0 to 1.
   double get fraction => total == 0 ? 0 : done / total;
 }
+
+/// Where a read of several pages is: page [current] (from 0) is being read, [done] of [total] are finished.
+@immutable
+class OcrBatch {
+  const OcrBatch({required this.done, required this.total, required this.current});
+
+  final int done;
+  final int total;
+  final int current;
+}

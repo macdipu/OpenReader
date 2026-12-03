@@ -23,7 +23,9 @@ class AppDatabase {
   /// only documents the user opened or favorited; see [_onUpgrade].
   /// 4: `documents.keep_state` (CR-FILE-RELOCATE): what the user chose for a copy of a file another
   /// app shared in. Added with `ALTER TABLE`, so nothing already stored changes.
-  static const _version = 4;
+  /// 5: `ocr_pages` (CR-READER-SELECT-OCR): the text OCR read on a PDF page, kept so a scan is not read
+  /// again. A new table, so nothing already stored changes.
+  static const _version = 5;
 
   Database? _database;
 
@@ -89,10 +91,24 @@ class AppDatabase {
             favorited_at INTEGER NOT NULL
           )
         ''');
+          await _createOcrPages(db);
         },
         onUpgrade: _onUpgrade,
       ),
     );
+  }
+
+  static Future<void> _createOcrPages(Database db) {
+    return db.execute('''
+      CREATE TABLE IF NOT EXISTS ocr_pages (
+        document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+        page INTEGER NOT NULL,
+        size_bytes INTEGER NOT NULL,
+        modified_at INTEGER NOT NULL,
+        lines TEXT NOT NULL,
+        PRIMARY KEY (document_id, page)
+      )
+    ''');
   }
 
   /// Version 1 indexed `.doc`/`.xls` as Word/Excel, which the readers can't
@@ -118,6 +134,7 @@ class AppDatabase {
         await db.execute('ALTER TABLE documents ADD COLUMN keep_state TEXT');
       }
     }
+    if (oldVersion < 5) await _createOcrPages(db);
   }
 
   /// Test/debug hook; not wired to any UI action in Phase 1.
