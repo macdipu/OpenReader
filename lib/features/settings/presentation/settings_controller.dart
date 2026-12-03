@@ -405,7 +405,7 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
   static String sharedCopyActionLabel(SharedCopyAction action) => switch (action) {
         SharedCopyAction.ask => 'Ask me',
         SharedCopyAction.keep => 'Keep it',
-        SharedCopyAction.remove => 'Remove it',
+        SharedCopyAction.remove => "Don't keep",
       };
 
   /// One line for the Settings row: what happens when a shared file is closed.
