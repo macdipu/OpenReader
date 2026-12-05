@@ -71,27 +71,22 @@ jobs:
       - name: Check for signing keystore
         id: keystore
         env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          SECRETS_PASSPHRASE: ${{ secrets.SECRETS_PASSPHRASE }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
+          if [ -n "$SECRETS_PASSPHRASE" ]; then
             echo "present=true" >> "$GITHUB_OUTPUT"
           else
             echo "present=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::ANDROID_KEYSTORE_BASE64 not set - the output is debug-signed and cannot be uploaded to Google Play."
+            echo "::warning::SECRETS_PASSPHRASE not set - the output is debug-signed and cannot be uploaded to Google Play."
           fi
 
+      # Decrypts android/key.properties + android/keystore/upload-keystore.jks
+      # from the committed bundle secrets/secrets.tar.gpg (scripts/secrets.sh).
       - name: Restore signing keystore
         if: steps.keystore.outputs.present == 'true'
         env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-        run: |
-          echo "$KEYSTORE_BASE64" | base64 --decode > android/upload-keystore.jks
-          cat > android/key.properties <<EOF
-          storeFile=upload-keystore.jks
-          storePassword=${{ secrets.ANDROID_STORE_PASSWORD }}
-          keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
-          keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
-          EOF
+          SECRETS_PASSPHRASE: ${{ secrets.SECRETS_PASSPHRASE }}
+        run: bash scripts/secrets.sh restore
 
       - name: Name the build
         id: name

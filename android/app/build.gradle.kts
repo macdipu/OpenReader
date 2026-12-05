@@ -11,8 +11,9 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// Populated by CI (.github/workflows/release.yml) from the ANDROID_KEYSTORE_BASE64
-// secret. Absent locally, so release builds fall back to debug signing there.
+// Populated by CI (.github/workflows/release.yml) from the encrypted bundle
+// secrets/secrets.tar.gpg (scripts/secrets.sh restore, SECRETS_PASSPHRASE).
+// Absent locally until restored, so release builds fall back to debug signing.
 val keystorePropertiesFile = rootProject.file("key.properties")
 val keystoreProperties = Properties()
 if (keystorePropertiesFile.exists()) {
