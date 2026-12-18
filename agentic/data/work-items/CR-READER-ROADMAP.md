@@ -121,6 +121,58 @@ Unchanged from **CR-LEGACY-OFFICE**: a CFB reader and safety guard first, then `
 
 ---
 
+## Gap review (2026-12-18)
+Added at the user's request after a feature audit against the BRD, the work items and common reader-app expectations. App 1.0.25+25, Kit 0.5.0 (link fixes on Kit `fix/link-navigation`, unpublished). Not device-tested: no Android device or emulator was attached. Items already listed in A1–A7 or P1–P5 above are not repeated. ⚖ = needs a product decision first.
+
+### G1 · Ship what is built - S
+- Publish the Kit with CR-LINK-NAVIGATION (owner approval per publish), regenerate the hand-added `FPDFDest_GetLocationInPage` binding with ffigen on a machine with LLVM, then move the app to that version.
+- Restore CI: `.github/workflows/ci.yml` was deleted in `8f1b297`; nothing runs `flutter analyze`/`flutter test`.
+- Fix docs that disagree with the code: README "no network calls, no analytics" (Firebase Analytics/Crashlytics are on), README newest release (says v1.0.10), P1's Clear cache marked DONE (removed by ST-07/ST-11), stale UX Phase 2/3 status, stale Settings description above.
+- Add a LICENSE file (CR-OPENREADER-MAINT item 1). ⚖ which licence.
+- Close or re-verify BUG-OPENREADER-WORD-PAGEBREAK against the Kit's own Word engine, and BUG-OPENREADER-COLDSTART-INTENT on a device.
+
+### G2 · Reading features still missing - M each
+- ⚖ **Saved page bookmarks, highlights and notes** (app DB + UI; Kit already has `setHighlights`/`selectedRanges`). Same item as A4's bookmarks.
+- **PDF:** single-page and fit-page modes; remember zoom per document (with A3).
+- **Print beyond PDF** (Word, sheets, slides, text) via the platform print path. ⚖ scope.
+- **Search in OCR text** (Kit limit).
+- **Find options outside Excel:** match case, whole word (A4), Shift+Enter (A1, not found in code).
+- **File information:** created date, page/sheet/slide count, author.
+- **Password-protected Office files** (today reported as corrupted).
+- ⚖ Text-to-speech / read aloud.
+
+### G3 · Formats and fidelity - L
+- Legacy `.doc/.xls/.ppt` (P4 / CR-LEGACY-OFFICE); ⚖ RTF and ODT/ODS/ODP (BRD §5 P2).
+- Excel charts (P3 ⚖); PowerPoint real layout (P3).
+- Large-file performance verification (ODF-030; text/CSV cap 20 MB).
+
+### G4 · Library - S/M
+- BRD §9: sort by file type, list/grid toggle, Browse "show all files", sort Favorites, recent search terms (optional).
+- ⚖ BRD says "Not included: Delete", but the app has delete; record the decision.
+
+### G5 · Android - S/M
+- Drag and drop into the app on tablets.
+- ⚖ Default-app prompt (today the system chooser only).
+- ⚖ Tabs on phones (excluded by design today).
+
+### G6 · Desktop - S/M
+- OS full-screen window (today in-window only).
+- Linux: single instance with open-file handoff (`G_APPLICATION_NON_UNIQUE` today); add `xlsm`/`tsv` to `openreader.desktop`; Inno installer label lists them.
+- macOS File menu (Open, Open Recent) and OS recent documents / Windows jump lists.
+- ⚖ Separate OS windows (tabs and split only today).
+- Code signing (Windows, macOS notarization); needs credentials.
+- Device QA still open: Windows OCR compile, Linux Tesseract.
+
+### G7 · Accessibility, languages, privacy - M
+- ODF-P5-08 semantics pass and a screen-reader test (TalkBack, VoiceOver, NVDA); large text scale; RTL (with A6).
+- Localisation: UI strings are hard-coded English; `TextEnum` is leftover template text (login/OTP/PIN); `toggleLocale` is never called.
+- ⚖ BRD §15/§22 offline, no analytics vs the owner's decision to keep Firebase on: record which one stands and align README and store listings.
+
+### G8 · Follow-ups from CR-LINK-NAVIGATION ⚖
+Relative file links / PDF GoToR, Excel's 3-tap link flow, untitled slides in the PowerPoint outline, footnote marks in Word outline titles.
+
+---
+
 ## Order and dependencies
 ```
 Now:      A1  ─────────────────────────────►
