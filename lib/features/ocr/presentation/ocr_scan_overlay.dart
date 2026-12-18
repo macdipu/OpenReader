@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
-import 'package:universal_document_viewer/ocr.dart';
 import 'package:universal_document_viewer/pdf.dart';
 
 import '../ocr_progress.dart';

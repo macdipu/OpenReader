@@ -66,7 +66,7 @@ class _TabStrip extends StatelessWidget {
                 buildDefaultDragHandles: false,
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 itemCount: tabs.length,
-                onReorder: workspace.reorder,
+                onReorderItem: workspace.moveTab,
                 proxyDecorator: (child, _, __) =>
                     Material(color: Colors.transparent, child: child),
                 itemBuilder: (context, index) {

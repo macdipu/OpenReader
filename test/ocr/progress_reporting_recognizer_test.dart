@@ -3,7 +3,6 @@ import 'dart:typed_data';
 import 'dart:ui' show Rect, Size;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:openreader/features/ocr/ocr_progress.dart';
 import 'package:openreader/features/ocr/progress_reporting_recognizer.dart';
 import 'package:universal_document_viewer/ocr.dart';
 
@@ -57,7 +56,7 @@ void main() {
 
   test('it reads like the wrapped engine and says what the engine says about itself', () {
     expect(
-      ProgressReportingRecognizer(_Inner(available: true, autoDetect: true))
+      ProgressReportingRecognizer(_Inner(autoDetect: true))
           .isAvailable,
       isTrue,
     );

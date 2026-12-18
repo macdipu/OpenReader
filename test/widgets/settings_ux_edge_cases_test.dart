@@ -158,7 +158,6 @@ void main() {
           TestGetApp(
             theme: AppTheme.lightTheme,
             darkTheme: AppTheme.darkTheme,
-            themeMode: ThemeMode.light,
             home: const TextReaderView(),
           ),
         );

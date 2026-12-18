@@ -2672,7 +2672,7 @@ void main() {
           });
         }
 
-        walk(tester.binding.pipelineOwner.semanticsOwner!.rootSemanticsNode!);
+        walk(tester.binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode!);
         expect(
           matching,
           1,
@@ -2685,7 +2685,7 @@ void main() {
         );
         expect(
           node,
-          containsSemantics(
+          isSemantics(
             hasToggledState: true,
             isToggled: false,
             hasTapAction: true,

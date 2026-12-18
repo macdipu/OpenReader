@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 import 'package:openreader/core/domain/models/document_category.dart';
 import 'package:openreader/core/domain/models/document_model.dart';
 import 'package:openreader/core/presentation/widgets/show_dialog/file_choice_dialogs.dart';
@@ -22,7 +21,7 @@ void main() {
   );
 
   Future<Future<SharedCopyDecision>> open(WidgetTester tester) async {
-    await tester.pumpWidget(TestGetApp(home: const Scaffold(body: SizedBox())));
+    await tester.pumpWidget(const TestGetApp(home: Scaffold(body: SizedBox())));
     final answer = showSharedCopyDialog(document: document);
     await tester.pumpAndSettle();
     return answer;

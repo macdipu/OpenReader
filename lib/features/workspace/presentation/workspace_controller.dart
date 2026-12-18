@@ -259,8 +259,16 @@ class WorkspaceController extends GetxController {
     return candidates.isEmpty ? null : candidates.first;
   }
 
+  /// Moves a tab, with [newIndex] counted before the tab is removed (the
+  /// old `ReorderableListView.onReorder` convention).
   void reorder(int oldIndex, int newIndex) {
     if (newIndex > oldIndex) newIndex -= 1;
+    moveTab(oldIndex, newIndex);
+  }
+
+  /// Moves a tab, with [newIndex] counted after the tab is removed (the
+  /// `ReorderableListView.onReorderItem` convention).
+  void moveTab(int oldIndex, int newIndex) {
     final tab = tabs.removeAt(oldIndex);
     tabs.insert(newIndex, tab);
   }

@@ -189,9 +189,8 @@ void main() {
   group('reading position persistence', () {
     test('onPageChanged saves after a 2 second debounce', () {
       fakeAsync((async) {
-        controller.pdf.onPageChanged(
-          5,
-        ); // ignore: invalid_use_of_internal_member
+        // ignore: invalid_use_of_internal_member
+        controller.pdf.onPageChanged(5);
         expect(controller.currentPage.value, 5);
         expect(recents.markOpenedCalls, 0);
 
@@ -212,13 +211,11 @@ void main() {
       'a new page change resets the debounce and only the latest page is saved',
       () {
         fakeAsync((async) {
-          controller.pdf.onPageChanged(
-            2,
-          ); // ignore: invalid_use_of_internal_member
+          // ignore: invalid_use_of_internal_member
+          controller.pdf.onPageChanged(2);
           async.elapse(const Duration(seconds: 1));
-          controller.pdf.onPageChanged(
-            3,
-          ); // ignore: invalid_use_of_internal_member
+          // ignore: invalid_use_of_internal_member
+          controller.pdf.onPageChanged(3);
           async.elapse(const Duration(seconds: 1, milliseconds: 1));
           expect(recents.markOpenedCalls, 0);
 

@@ -100,9 +100,9 @@ class _OcrScopeSheetState extends State<_OcrScopeSheet> {
                       title: Text('Whole document (${widget.pageCount} pages)'),
                       contentPadding: EdgeInsets.zero,
                     ),
-                    RadioListTile<OcrScopeKind>(
+                    const RadioListTile<OcrScopeKind>(
                       value: OcrScopeKind.range,
-                      title: const Text('Page range'),
+                      title: Text('Page range'),
                       contentPadding: EdgeInsets.zero,
                     ),
                   ],

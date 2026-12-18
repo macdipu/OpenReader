@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 import 'package:openreader/core/presentation/utils/storage_access_flow.dart';
 import 'package:openreader/core/presentation/widgets/storage_privacy_note.dart';
 import 'package:openreader/services/utilities/access_recheck.dart';

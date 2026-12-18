@@ -67,7 +67,7 @@ class AppPrivatePaths {
     final rest = <String>[];
     while (true) {
       try {
-        final type = FileSystemEntity.typeSync(current, followLinks: true);
+        final type = FileSystemEntity.typeSync(current);
         if (type != FileSystemEntityType.notFound) {
           final real = type == FileSystemEntityType.directory
               ? Directory(current).resolveSymbolicLinksSync()

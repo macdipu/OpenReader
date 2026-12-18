@@ -348,9 +348,10 @@ void main() {
       await tester.pump();
     }
     expect(
+      // ignore: invalid_use_of_internal_member
       controller.word.scrollController.offset,
       1200.0,
-    ); // ignore: invalid_use_of_internal_member
+    );
   });
 
   group('Reader toolbar', () {

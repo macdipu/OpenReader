@@ -76,9 +76,9 @@ void main() {
 
     test('Latin text read by every script appears once, and the first script wins an equal reading', () {
       final merged = mergeOcrResults([
-        page([line('Total: 1,250.00', confidence: 0.9)]),
-        page([line('Total: 1,250.00 ', confidence: 0.9)]),
-        page([line('Total 1250', confidence: 0.9)]),
+        page([line('Total: 1,250.00')]),
+        page([line('Total: 1,250.00 ')]),
+        page([line('Total 1250')]),
       ]);
       expect(merged.lines.map((l) => l.text), ['Total: 1,250.00']);
     });

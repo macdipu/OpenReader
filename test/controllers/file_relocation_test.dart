@@ -217,7 +217,7 @@ void main() {
       final missing = await index('/gone/report.pdf');
       await success(recents.markOpened(missing.id));
 
-      expect(await relocation(picked: null).locate(missing), isNull);
+      expect(await relocation().locate(missing), isNull);
       expect(await success(documents.getById(missing.id)), isNotNull);
       expect(await success(recents.getRecents()), hasLength(1));
     });

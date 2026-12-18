@@ -3,7 +3,6 @@ import 'package:universal_document_viewer/ocr.dart';
 
 import 'channel_text_recognizer.dart';
 import 'mlkit_text_recognizer.dart';
-import 'ocr_progress.dart';
 import 'progress_reporting_recognizer.dart';
 import 'tesseract_text_recognizer.dart';
 
