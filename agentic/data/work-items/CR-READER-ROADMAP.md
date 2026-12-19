@@ -76,9 +76,9 @@ Unchanged from **CR-LEGACY-OFFICE**: a CFB reader and safety guard first, then `
 ### A1 · Finish and stabilise what we have (now) - S/M
 - ✅ **Settings → toolbar** (2026-10-25): PDF reading mode in the toolbar, Settings' Clear Recent History removed (see "Where things stand").
 - Fix **BUG-OPENREADER-COLDSTART-INTENT**, plus the related finding from 2026-10-25: a `file://` VIEW intent while the app is running throws `Null check operator` in GetX `PageRedirect.page` (from `didPushRouteInformation`).
-- **Find:** Shift+Enter goes to the previous match.
-- **Spreadsheet row counter:** count the first *fully* visible row (it's one short today).
-- **Word continuous:** a document that fits on one screen shows 100%, not 0%.
+- ✅ **Find:** Shift+Enter goes to the previous match (2026-12-19, CR-ROADMAP-BATCH1, `15e8bf8`).
+- ✅ **Spreadsheet row counter:** counts the first *fully* visible row (2026-12-19; Kit `83d2ff6`, unpublished; app reads `location`, `15e8bf8`).
+- ✅ **Word continuous:** a document that fits on one screen shows 100% (already fixed in Kit `3af5710`; regression test added in `83d2ff6`).
 - ⚖ **Menu labels:** capitalise only the first word ("Open with", "File information") or every word.
 - ✅ **Checkable menu items:** settled. Night mode left PDF's ⋮ menu for the toolbar, so no checkable items remain beside plain ones.
 - **Housekeeping:** push the engine (`3af5710`), delete the local `pubspec_overrides.yaml`, run `flutter pub get`.
@@ -137,7 +137,7 @@ Added at the user's request after a feature audit against the BRD, the work item
 - **PDF:** single-page and fit-page modes; remember zoom per document (with A3).
 - **Print beyond PDF** (Word, sheets, slides, text) via the platform print path. ⚖ scope.
 - **Search in OCR text** (Kit limit).
-- **Find options outside Excel:** match case, whole word (A4), Shift+Enter (A1, not found in code).
+- **Find options outside Excel:** match case, whole word (A4). Shift+Enter done (A1).
 - **File information:** created date, page/sheet/slide count, author.
 - **Password-protected Office files** (today reported as corrupted).
 - ⚖ Text-to-speech / read aloud.
