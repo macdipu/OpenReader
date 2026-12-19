@@ -38,6 +38,24 @@ jobs:
           cache: true
           pub-cache-key: pub-${{ runner.os }}-${{ hashFiles('pubspec.yaml') }}
 
+      # The committed lock and pubspec.yaml must name the published Kit. A local
+      # `flutter pub get` with pubspec_overrides.yaml rewrites pubspec.lock to
+      # `source: path`; committing that would go unnoticed, because the next
+      # step resolves again. Runs before `flutter pub get` so it checks the
+      # files as committed.
+      - name: Check the Kit comes from pub.dev
+        run: |
+          src=$(awk '/^  universal_document_viewer:$/{f=1;next} f&&/^    source:/{print $2;exit}' pubspec.lock)
+          if [ "$src" != "hosted" ]; then
+            echo "::error file=pubspec.lock::universal_document_viewer has source '$src', expected 'hosted'. Move pubspec_overrides.yaml aside, run flutter pub get, and commit pubspec.lock."
+            exit 1
+          fi
+          if awk '/^dependencies:|^dependency_overrides:/{f=1} /^[a-z_]+:/&&!/^dependencies:|^dependency_overrides:/{f=0} f' pubspec.yaml \
+              | grep -A2 '^  universal_document_viewer:' | grep -qE '^\s+(path|git):'; then
+            echo "::error file=pubspec.yaml::universal_document_viewer must be a pub.dev version constraint, not a path or git dependency."
+            exit 1
+          fi
+
       # pubspec_overrides.yaml (local Kit path dependency) is git-ignored, so it
       # is never in the checkout; removing it only guards against a stray commit.
       - name: Install dependencies
