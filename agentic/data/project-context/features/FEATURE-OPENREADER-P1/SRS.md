@@ -30,7 +30,7 @@ Stable IDs reused from the BRD Requirement Traceability Matrix (§28) rather tha
 | ODF-026 | Never modify original file | **DONE** | Scanner only reads `stat()`; no write/delete path touches a discovered file |
 | ODF-027 | Dark/Light/System theme | **DONE** | Pre-existing `ThemeController`/`AppSettingsRepository`, wired into Settings UI |
 | ODF-028 | Clear Recents without deleting files | **DONE** | `RecentRepository.clearAll()` only deletes DB rows |
-| ODF-029 | Clear app cache safely | **DONE** | `SettingsController.clearCache()` clears temp dir only |
+| ODF-029 | Clear app cache safely | **REMOVED by decision** (2026-11-21) | Was DONE: `SettingsController.clearCache()` cleared the temp dir only. Cache clearing was removed by the user on 2026-11-21 under CR-SETTINGS-UX ST-07/ST-11 (`agentic/data/project-context/features/CR-SETTINGS-UX/CR.md`), commit `2b13b4d` (`storage_section.dart` and `test/widgets/clear_cache_test.dart` deleted). Status corrected 2026-12-18 (CR-ROADMAP-BATCH1 WP-1). |
 | ODF-030 | Remain responsive with large files | **UNVERIFIED** | No test corpus run (BRD §18); scanner has a depth cap (8) but no file-count/size ceiling |
 
 Out of scope for this SRS: ODF-011 through ODF-020 (all reader-screen requirements) — no reader exists yet.

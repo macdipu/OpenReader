@@ -34,7 +34,7 @@ WizardStyle=modern
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
-Name: "openwith"; Description: "Add OpenReader to the ""Open with"" menu for PDF, DOCX, XLSX, PPTX, TXT, MD and CSV files"
+Name: "openwith"; Description: "Add OpenReader to the ""Open with"" menu for PDF, DOCX, XLSX, XLSM, PPTX, TXT, MD, CSV and TSV files"
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

@@ -52,3 +52,7 @@ After CI/`.env` work, the user asked to run the app on an actual Android emulato
 **Verified fixed end-to-end on the emulator**: fresh install → splash → `NAV:PUSH new=/onboarding | old=/splash` observed in logcat → tapped "Not Now" → app shell loads (Home/Files/Favorites/Settings tabs, "Grant Access" limited-mode prompt shown correctly per BRD 9.2 Scenario B). `flutter analyze` (0 errors/warnings, 152 pre-existing infos) and `flutter test` (122/124, same 2 pre-existing unrelated failures) both still pass after the fix.
 
 This resolves the total-blocker status: manual QA of every phase's reader is now actually possible on this emulator for the first time. ODF-030 (large-file responsiveness) itself remains unverified — no large-file corpus exists yet — but the standing blocker ("the app doesn't boot at all") is gone.
+
+## Later history
+- 2026-09-20: `.github/workflows/ci.yml` was deleted in `8f1b297` (a commit about the landing page that also added `release.yml`; its message gives no reason).
+- 2026-12-18: restored by CR-ROADMAP-BATCH1 WP-1 with the same steps, on Flutter 3.50.0 (the version in `.fvmrc` and `release.yml`). No secrets needed: the Firebase configuration is committed and the encrypted bundle holds only the release signing key.

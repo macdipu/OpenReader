@@ -29,7 +29,7 @@ OpenReader is a document reader built with Flutter. It lets you browse, open, re
 ## Features
 
 - **Seven formats, one app:** PDF (page-based), Word (paginated/flow), Excel and CSV (spreadsheet grid), PowerPoint slides, Markdown and plain text.
-- **Offline and private:** zero network calls, no accounts, no analytics. A local SQLite index remembers Recents and Favorites.
+- **Offline and private:** documents are processed on the device and never uploaded; no accounts. A local SQLite index remembers Recents and Favorites. Release builds on Android send crash reports and usage analytics tied to a random installation ID to Google Firebase (Crashlytics, Analytics), and the update check asks the GitHub API (and Google Play on Android) for the newest release.
 - **Adaptive layout:** bottom bar on phones, side rail and tabs on tablets and desktops, fold-aware on foldables.
 - **Night mode** in every reader, plus light and dark app themes.
 - **Open from anywhere:** in-app folder browser, Open file (`Ctrl+O` / `⌘O`), drag and drop on desktop, the command line (`openreader file.pdf`), Open With, and files shared from other Android apps.
@@ -43,7 +43,7 @@ Supported formats: **PDF, DOCX, XLSX, PPTX, CSV, Markdown (.md), TXT.** Legacy b
 | Platform | Devices | Release asset |
 |---|---|---|
 | **Android** | phones, tablets, foldables | `.apk` (arm64-v8a, armeabi-v7a) · [Google Play](https://play.google.com/store/apps/details?id=com.chowdhuryelab.openreader) |
-| **Windows** 10+ | 64-bit desktops and laptops | `.zip` (workflow only; not in v1.0.10) |
+| **Windows** 10+ | 64-bit desktops and laptops | `setup.exe`, `.zip` |
 | **macOS** 12+ | Mac laptops and desktops | `.dmg` |
 | **Linux** | x86_64 with GTK 3 | `.deb`, `.rpm`, `.AppImage`, `.tar.gz` |
 
@@ -53,7 +53,7 @@ There is **no iOS / iPadOS build**. The macOS and Linux packages are produced by
 
 Every download is on the [**GitHub Releases** page](https://github.com/macdipu/OpenReader/releases). The newest release is always at <https://github.com/macdipu/OpenReader/releases/latest>. Asset names are fixed by [`.github/workflows/release.yml`](.github/workflows/release.yml); `<tag>` is the release tag (for example `v1.0.11`), `<version>` and `<build>` are the app version and build number.
 
-> **What is published today.** The newest release, **v1.0.10**, contains the Android APKs and AAB, `openreader-linux-x64-v1.0.10.tar.gz` and `openreader-macos-v1.0.10.zip`. It has **no Windows zip**, and the macOS `.dmg` and the Linux `.deb`, `.rpm` and AppImage described below are built by the release workflow but first appear with the **next tagged release**. Until then use the `.zip` / `.tar.gz` on those platforms.
+> **What is published today.** The newest release, **v1.0.25**, contains every asset described below: the Android APKs and AAB, the Windows `setup.exe` and `.zip`, the macOS `.dmg`, the Linux `.deb`, `.rpm`, AppImage and `.tar.gz`, and `SHA256SUMS`.
 >
 > **One-line install:**
 >
@@ -71,7 +71,7 @@ Every download is on the [**GitHub Releases** page](https://github.com/macdipu/O
 
 ### Windows
 
-Asset: `OpenReader-<version>-windows-x64-setup.exe` (**not yet attached to any release**, see above), plus a portable `openreader-windows-x64-<tag>.zip`.
+Asset: `OpenReader-<version>-windows-x64-setup.exe`, plus a portable `openreader-windows-x64-<tag>.zip`.
 
 1. Download the `setup.exe` from Releases and run it. It installs per user (no admin rights) and, by default, adds OpenReader to **Open with**.
 2. If SmartScreen appears, choose **More info → Run anyway**.
@@ -84,7 +84,7 @@ Needs 64-bit Windows 10 or later.
 
 ### macOS
 
-Asset: `OpenReader-<version>-macos.dmg` (v1.0.10: `openreader-macos-v1.0.10.zip`; unzip it, then drag **OpenReader.app** onto **Applications**).
+Asset: `OpenReader-<version>-macos.dmg`.
 
 1. Open the `.dmg` and drag **OpenReader** onto **Applications**.
 2. First launch: right-click the app and choose **Open**, then **Open** again (unsigned build).
@@ -188,13 +188,13 @@ The repository ([macdipu/OpenReader](https://github.com/macdipu/OpenReader); Git
 - **Local storage:** sqflite (document index), shared_preferences
 - **Document rendering:** universal_document_viewer, its own repository ([github.com/macdipu/universal_document_viewer](https://github.com/macdipu/universal_document_viewer)): its own PDF, Word, Excel/CSV, PowerPoint and text engines (CR-OWN-ENGINES)
 - **File integration:** open_filex (Open With), receive_sharing_intent (Open From Other Apps)
-- **Push notifications:** firebase_core / firebase_messaging (currently disabled — see `TODO` in `lib/app/flavours/app_flavour.dart`)
+- **Crash reports and analytics:** firebase_core, firebase_crashlytics, firebase_analytics (Android and iOS release builds only; see `lib/app/flavours/app_flavour.dart`)
 
 ---
 
 ## Getting Started
 
-OpenReader is fully offline and calls no API, so there's no environment/config setup step.
+There's no environment/config setup step: documents are read offline, and the Firebase configuration (`lib/firebase_options.dart`, `android/app/google-services.json`) is committed.
 
 1. **Clone the repository**
 2. **Install dependencies:** `flutter pub get`
@@ -244,7 +244,7 @@ This generates the Clean Architecture + GetX skeleton for a new feature; you the
 
 - `flutter analyze` — 0 errors/warnings (informational lints only)
 - `flutter test` — unit/widget coverage across services, repositories, controllers, and widgets (see `test/`)
-- No CI configuration yet (`.github` absent) — checks are run locally/manually
+- CI (`.github/workflows/ci.yml`) runs `flutter analyze` and `flutter test` on every push and pull request to `main`
 
 Known gaps: the PowerPoint reader shows slide content (text, tables, pictures), not the original slide layout; no Android SDK/emulator available in this dev environment, so native rendering, real intent delivery (Open From Other Apps), and physical-device UAT remain to be verified on-device.
 

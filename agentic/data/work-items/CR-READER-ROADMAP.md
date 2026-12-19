@@ -12,6 +12,7 @@
 - **Settings slimmed (user, 2026-10-25, uncommitted).** Settings now has Appearance, Cache and About only.
   - "Default PDF Reader Mode" moved to the PDF toolbar's layout button. The mode last picked there becomes the default for PDFs that don't remember their own.
   - "Clear Recent History" removed; reading history is cleared from Library > History.
+  - *Note (2026-12-18, CR-ROADMAP-BATCH1 WP-1):* this Settings line is a 2026-10-25 snapshot. CR-SETTINGS-UX (2026-11-21) later rebuilt Settings: the sections today are Appearance, Reading, File handling, Permissions, Privacy & data, Keyboard shortcuts and About, and the Cache section and cache clearing were removed (ST-07/ST-11, commit `2b13b4d`).
 - **Direction this sets:** reading options belong in the reader's toolbar, not in Settings. A3's reading themes and text options follow it.
 - **Known weaknesses** (from the review in this session):
   1. No common API across formats: zoom, position, go-to and search each differ.

@@ -18,7 +18,7 @@ Classification: proposed grouping of independently shippable hardening items (no
 | ODF-P5-03/04 | Office ZIP/security + corrupted-file hardening | Security / Corrupted-file | DONE (2026-09-19) — `ZipSafetyGuard` | [TASK-015.md](../project-context/features/FEATURE-OPENREADER-P5/tasks/TASK-015.md) |
 | ODF-P5-05 | Offline/network audit | Offline/network | DONE (2026-09-19) — satisfied, no violation | [TASK-016.md](../project-context/features/FEATURE-OPENREADER-P5/tasks/TASK-016.md) |
 | ODF-P5-06 | Dependency reconciliation | Dependency audit | DONE (2026-09-19) — see below | [TASK-017.md](../project-context/features/FEATURE-OPENREADER-P5/tasks/TASK-017.md) |
-| ODF-P5-07 | Add CI config | Dependency audit / Security | DONE (2026-09-19) — `.github/workflows/ci.yml` | [TASK-013.md](../project-context/features/FEATURE-OPENREADER-P5/tasks/TASK-013.md) |
+| ODF-P5-07 | Add CI config | Dependency audit / Security | DONE (2026-09-19) — `.github/workflows/ci.yml`; deleted in `8f1b297` (2026-09-20, unrelated commit, no reason given); restored 2026-12-18 by CR-ROADMAP-BATCH1 WP-1 (Flutter 3.50.0, same steps) | [TASK-013.md](../project-context/features/FEATURE-OPENREADER-P5/tasks/TASK-013.md) |
 | ODF-P5-08 | Accessibility semantics baseline | Accessibility | NOT DONE, fresh scope (no prior mention anywhere) | Same |
 | ODF-P5-09/10/11 | Large-file corpus, performance profiling, native/device verification | Large-file / Performance | BLOCKED on environment | Same |
 | ODF-P5-12 | Low-memory TXT reader tradeoff | Low-memory | Documented, not fixed this pass | Same |

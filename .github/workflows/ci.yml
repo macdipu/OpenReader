@@ -1,0 +1,52 @@
+name: CI
+
+# Analyze and test on every push and pull request to main. Restored 2026-12-18
+# (CR-ROADMAP-BATCH1 WP-1); the first version was deleted in 8f1b297.
+#
+# Needs no secrets: lib/firebase_options.dart and android/app/google-services.json
+# are committed, and the encrypted bundle (secrets/secrets.tar.gpg) holds only
+# the release signing key, which analyze and test never use.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A newer push to the same branch or PR replaces the run in progress.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Same version as .fvmrc, release.yml and build-on-demand.yml.
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.0"
+          channel: stable
+          cache: true
+          pub-cache-key: pub-${{ runner.os }}-${{ hashFiles('pubspec.yaml') }}
+
+      # pubspec_overrides.yaml (local Kit path dependency) is git-ignored, so it
+      # is never in the checkout; removing it only guards against a stray commit.
+      - name: Install dependencies
+        run: |
+          rm -f pubspec_overrides.yaml
+          flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test

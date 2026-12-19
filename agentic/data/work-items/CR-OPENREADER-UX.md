@@ -7,7 +7,7 @@
 - **Hierarchy:** CR → phase-scoped Tasks. Sprint handling is `NO_REPLAN`, because each phase is independently shippable and has no cross-phase dependency.
 - **Runs:**
   - Phase 1 is `RUN-634FD576573D433995F3E16CB7BE4B57`.
-  - Phases 2 and 3 get their own runs once Phase 1 is released.
+  - Phases 2 and 3 get their own runs once Phase 1 is released (Phase 2: `RUN-F6F654BCBB3742D6A8EF78225881E923`, Phase 3: `RUN-1553CD5CD2D048B3931641A98B32908F`; both COMPLETED 2026-10-22).
 - **Preceding work:** TASK-008 (`FEATURE-OPENREADER-P1`) was superseded by the user on 2026-10-21; it was never formally reviewed.
 
 ## Current Behavior
@@ -261,4 +261,4 @@ Phase 1 (`RUN-634FD576573D433995F3E16CB7BE4B57`): **COMPLETED** 2026-10-22, scop
   - F6b: a rescan failure after a newer successful load replaces it with the error screen, and Retry won't rescan.
   - Home has no load-session guard.
   - Home's recents don't update on returning from a reader.
-- **Not started:** UX-07 is waiting on a product decision. Phases 2 and 3 have not started.
+- **Not started:** UX-07 is waiting on a product decision. ~~Phases 2 and 3 have not started.~~ Corrected 2026-12-18 (CR-ROADMAP-BATCH1 WP-1): that line was written at Phase 1 close. Phase 2 COMPLETED 2026-10-22 (v1.0.5+7) and Phase 3 COMPLETED 2026-10-22 (v1.0.6+8); see their sections above.
