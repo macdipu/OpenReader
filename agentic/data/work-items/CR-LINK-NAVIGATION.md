@@ -1,6 +1,6 @@
 # CR-LINK-NAVIGATION: bookmarks, hyperlinks and contents navigation in every reader
 
-Status: DONE (2026-12-19). Released in Kit 0.5.1 on pub.dev (owner approved the publish); OpenReader moved to `^0.5.1`. Open: regenerate the hand-added `FPDFDest_GetLocationInPage` binding with ffigen (needs LLVM).
+Status: DONE (2026-12-19). Released in Kit 0.5.1 on pub.dev (owner approved the publish); OpenReader moved to `^0.5.1`. Binding verified against ffigen output (identical).
 Owner of change: universal_document_viewer (Kit). All link handling lives in the Kit; OpenReader only consumes it.
 Kit branch: `fix/link-navigation`, merged to Kit `main` and released as 0.5.1 (tag `v0.5.1`). Base: Kit 0.5.0.
 
@@ -29,7 +29,7 @@ Out (need owner decision): app-side saved page bookmarks (new feature); opening 
 ## Review round (2026-12-18)
 Four independent reviewers (PDF+shared, Word, sheets, Markdown/PPTX/text): no high-severity bugs. 2 medium (sheet selection clamped to data while jump wasn't; Markdown preview outline matching wrong duplicate/nested heading) and ~17 low findings, all fixed with tests by three fixer agents plus the shared-helper fixes (bare host with port; `100@1.25` treated as e-mail).
 After fixes: `dart format --set-exit-if-changed .` clean (CI enforces it; 6 files were unformatted, now fixed), `flutter analyze` no issues, `flutter test` 572 passed, changed-line coverage 95% (922/966), `flutter pub publish --dry-run` only warns about the uncommitted tree. OpenReader: 953 tests passed, analyzer 54 pre-existing issues (test files and analysis_options only).
-Open: `FPDFDest_GetLocationInPage` binding in `pdfium_bindings.g.dart` was hand-added because clang/LLVM is not installed; regenerate with `dart run tool/pdfium/ffigen.dart` on a machine with LLVM before release.
+Closed 2026-12-19: regenerated `pdfium_bindings.g.dart` with `dart run tool/pdfium/ffigen.dart` (LLVM installed via winget, ffigen 23, Dart 3.14); the output is identical to the hand-added `FPDFDest_GetLocationInPage` binding released in 0.5.1, so no Kit change.
 
 ## Remaining
 1. Owner review of the Kit diff; commit on `fix/link-navigation` when the owner asks.

@@ -126,7 +126,7 @@ Unchanged from **CR-LEGACY-OFFICE**: a CFB reader and safety guard first, then `
 Added at the user's request after a feature audit against the BRD, the work items and common reader-app expectations. App 1.0.25+25, Kit 0.5.0 (link fixes on Kit `fix/link-navigation`, unpublished). Not device-tested: no Android device or emulator was attached. Items already listed in A1–A7 or P1–P5 above are not repeated. ⚖ = needs a product decision first.
 
 ### G1 · Ship what is built - S
-- ~~Publish the Kit with CR-LINK-NAVIGATION, then move the app to that version.~~ Done 2026-12-19: Kit 0.5.1 on pub.dev (tag `v0.5.1`), app on `^0.5.1`. Still open: regenerate the hand-added `FPDFDest_GetLocationInPage` binding with ffigen on a machine with LLVM.
+- ~~Publish the Kit with CR-LINK-NAVIGATION, then move the app to that version.~~ Done 2026-12-19: Kit 0.5.1 on pub.dev (tag `v0.5.1`), app on `^0.5.1`. Binding regenerated with ffigen 2026-12-19: identical to the hand-added one.
 - Restore CI: `.github/workflows/ci.yml` was deleted in `8f1b297`; nothing runs `flutter analyze`/`flutter test`.
 - Fix docs that disagree with the code: README "no network calls, no analytics" (Firebase Analytics/Crashlytics are on), README newest release (says v1.0.10), P1's Clear cache marked DONE (removed by ST-07/ST-11), stale UX Phase 2/3 status, stale Settings description above.
 - Add a LICENSE file (CR-OPENREADER-MAINT item 1). ⚖ which licence.
