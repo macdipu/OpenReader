@@ -8,6 +8,7 @@ import android.os.Looper
 import android.provider.OpenableColumns
 import android.util.Log
 import android.webkit.MimeTypeMap
+import androidx.core.view.WindowCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
@@ -56,6 +57,10 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         logIntent("onCreate", intent)
         super.onCreate(savedInstanceState)
+        // Draw behind the system bars on every Android version, as Android 15+ already does for apps
+        // targeting SDK 35 (Play recommends it). After super.onCreate, which sets its own status bar
+        // scrim. Flutter pads content with the window insets.
+        WindowCompat.enableEdgeToEdge(window)
         capturePending(intent)
     }
 

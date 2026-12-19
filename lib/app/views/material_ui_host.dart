@@ -4,7 +4,9 @@
 // ignore_for_file: deprecated_member_use
 
 import 'package:flutter/material.dart' as legacy;
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:openreader/core/presentation/theme/app_theme.dart';
 
 /// Gives everything below [GetMaterialApp] the `material_ui` theme, localizations and snackbar messenger.
 ///
@@ -49,7 +51,11 @@ class MaterialUiHost extends StatelessWidget {
       delegates: const [GlobalMaterialLocalizations.delegate],
       child: AnimatedTheme(
         data: dark ? this.dark : light,
-        child: ScaffoldMessenger(child: child),
+        // Bar style for screens without an AppBar (the AppBar theme sets the same one).
+        child: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: AppTheme.systemBars(isDark: dark),
+          child: ScaffoldMessenger(child: child),
+        ),
       ),
     );
   }

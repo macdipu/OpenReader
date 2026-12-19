@@ -17,6 +17,20 @@ class AppTheme {
   /// [darkTheme].
   static ThemeData dark([ColorScheme? dynamicScheme]) => _buildTheme(isDark: true, dynamicScheme: dynamicScheme);
 
+  /// Status and navigation bar style for edge-to-edge (Play: Android 15+ draws apps under the bars, and
+  /// MainActivity turns it on for older versions too). Both bars are transparent; with 3-button navigation
+  /// Android adds its own scrim behind the buttons (contrast enforced). Icons follow the app theme.
+  /// Not [SystemUiOverlayStyle.dark] or `.light`: those paint the navigation bar opaque black.
+  static SystemUiOverlayStyle systemBars({required bool isDark}) => SystemUiOverlayStyle(
+    statusBarColor: const Color(0x00000000),
+    statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+    statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+    systemNavigationBarColor: const Color(0x00000000),
+    systemNavigationBarDividerColor: const Color(0x00000000),
+    systemNavigationBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+    systemNavigationBarContrastEnforced: true,
+  );
+
   static ThemeData _buildTheme({required bool isDark, ColorScheme? dynamicScheme}) {
     Color c(AdaptiveColor ac) => isDark ? ac.dark : ac.light;
     final textTheme = isDark ? AppTextTheme.darkTextTheme : AppTextTheme.lightTextTheme;
@@ -72,7 +86,7 @@ class AppTheme {
         foregroundColor: colorScheme.onSurface,
         elevation: 0,
         centerTitle: false,
-        systemOverlayStyle: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+        systemOverlayStyle: systemBars(isDark: isDark),
         titleTextStyle: textTheme.headlineSmall?.copyWith(color: colorScheme.onSurface),
         iconTheme: IconThemeData(color: colorScheme.onSurfaceVariant),
         actionsIconTheme: IconThemeData(color: colorScheme.onSurfaceVariant),

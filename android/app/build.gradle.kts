@@ -84,6 +84,9 @@ flutter {
 // Add desugaring dependency for Java language features required by some plugins
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // WindowCompat.enableEdgeToEdge (MainActivity) is new in 1.17. Plugins already bring 1.17; this
+    // keeps it from resolving lower.
+    implementation("androidx.core:core:1.17.0")
     // OCR models for non-Latin scripts. google_mlkit_text_recognition bundles Latin and only refers to
     // these (compileOnly), so the app adds them to read Japanese, Chinese, Korean and Devanagari scans
     // on the device, with no download. Keep the versions equal to the plugin's.
