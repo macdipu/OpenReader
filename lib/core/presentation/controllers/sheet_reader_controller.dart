@@ -94,8 +94,8 @@ abstract class SheetReaderController extends BaseController with ReaderFullscree
 
   void dismissUnshownNotice() => _noticeDismissed.add(activeSheetIndex.value);
 
-  /// The (1-based) sheet row at the top of the grid, and how many rows the
-  /// sheet has, for the toolbar.
+  /// The (1-based) sheet row the reader is on ([SpreadsheetController.location])
+  /// and how many rows the sheet has, for the toolbar.
   final topRow = 1.obs;
   final rowCount = 0.obs;
 
@@ -147,6 +147,7 @@ abstract class SheetReaderController extends BaseController with ReaderFullscree
       )
         ..searchOptions = defaultSearchOptions
         ..addListener(_mirror);
+      sheet.location.addListener(_mirrorLocation);
       // Refuses an oversized file before reading it.
       await sheet.loadFile(document.path);
       if (isClosed) return;
@@ -192,8 +193,15 @@ abstract class SheetReaderController extends BaseController with ReaderFullscree
     }
   }
 
+  /// The row the toolbar counts comes from the package's location, not the
+  /// saved position: the position names the row at the very top (for
+  /// restoring), which may be partly scrolled off.
+  void _mirrorLocation() {
+    final location = _sheet!.location.value;
+    if (location.unit == DocumentUnit.row) topRow.value = location.current;
+  }
+
   void _onPositionChanged(ReadingPosition position) {
-    if (position[PositionKeys.row] case final int row) topRow.value = row + 1;
     final start = _startPosition;
     if (!_moved && start != null && !mapEquals(position, start)) _moved = true;
     _scheduleSave();

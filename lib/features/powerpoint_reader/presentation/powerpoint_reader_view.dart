@@ -7,6 +7,7 @@ import '../../../core/presentation/widgets/reader/reader_outline.dart';
 import '../../../core/presentation/widgets/reader/reader_safe_zone.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import '../../../core/presentation/widgets/reader/reader_search_field.dart';
 
 import '../../../core/domain/models/document_category.dart';
 import '../../../core/presentation/theme/theme_extensions.dart';
@@ -192,20 +193,14 @@ class _ReaderAppBar extends StatelessWidget implements PreferredSizeWidget {
     return AppBar(
       title: Obx(
         () => controller.isSearching.value
-            ? TextField(
-                autofocus: true,
+            ? ReaderSearchField(
+                hintText: 'Search in slides',
                 style: context.titleMedium,
                 cursorColor: context.secondary,
-                decoration: InputDecoration(
-                  hintText: 'Search in slides',
-                  hintStyle: context.titleMedium?.copyWith(color: context.onSurfaceVariant),
-                  border: InputBorder.none,
-                ),
+                hintStyle: context.titleMedium?.copyWith(color: context.onSurfaceVariant),
                 onChanged: controller.onSearchQueryChanged,
-                // Enter steps to the next match; the field keeps focus to press again.
-                textInputAction: TextInputAction.search,
-                onSubmitted: (_) => controller.goToNextMatch(),
-                onEditingComplete: () {},
+                onNextMatch: controller.goToNextMatch,
+                onPreviousMatch: controller.goToPrevMatch,
               )
             : Row(
                 children: [

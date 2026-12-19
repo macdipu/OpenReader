@@ -188,6 +188,15 @@ void main() {
       expect(controller.initialHorizontalOffset, 60.0);
     });
 
+    test('the toolbar row is the package location, not the position row', () async {
+      recents.position = {'vertical_offset': 40.0};
+      await loaded(controller);
+      final location = controller.sheet.location.value;
+      expect(location.count, 3);
+      expect(controller.topRow.value, location.current);
+      expect(controller.topRow.value, greaterThan(1));
+    });
+
     test('opens at the start when restoring is switched off', () async {
       recents.position = {'vertical_offset': 40.0, 'horizontal_offset': 60.0};
       final c = CsvReaderController(
