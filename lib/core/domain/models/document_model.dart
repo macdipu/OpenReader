@@ -81,6 +81,10 @@ enum DocumentSortMode {
   oldestFirst,
   largestFirst,
   smallestFirst,
+
+  /// BRD 7.3 "File type": grouped by format ([DocumentModel.formatLabel],
+  /// A-Z), then by name A-Z within a format (the BRD names no secondary order).
+  fileType,
 }
 
 extension DocumentSortModeLabel on DocumentSortMode {
@@ -98,6 +102,27 @@ extension DocumentSortModeLabel on DocumentSortMode {
         return 'Largest file first';
       case DocumentSortMode.smallestFirst:
         return 'Smallest file first';
+      case DocumentSortMode.fileType:
+        return 'File type';
     }
+  }
+
+  /// Orders two documents for this mode: `list.sort(mode.compare)`.
+  int compare(DocumentModel a, DocumentModel b) => switch (this) {
+        DocumentSortMode.nameAsc => _byName(a, b),
+        DocumentSortMode.nameDesc => _byName(b, a),
+        DocumentSortMode.newestFirst => b.modifiedAt.compareTo(a.modifiedAt),
+        DocumentSortMode.oldestFirst => a.modifiedAt.compareTo(b.modifiedAt),
+        DocumentSortMode.largestFirst => b.sizeBytes.compareTo(a.sizeBytes),
+        DocumentSortMode.smallestFirst => a.sizeBytes.compareTo(b.sizeBytes),
+        DocumentSortMode.fileType => _byType(a, b),
+      };
+
+  static int _byName(DocumentModel a, DocumentModel b) =>
+      a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase());
+
+  static int _byType(DocumentModel a, DocumentModel b) {
+    final type = a.formatLabel.toLowerCase().compareTo(b.formatLabel.toLowerCase());
+    return type != 0 ? type : _byName(a, b);
   }
 }

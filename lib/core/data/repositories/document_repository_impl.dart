@@ -58,7 +58,10 @@ class DocumentRepositoryImpl implements DocumentRepository {
         orderBy: _orderByFor(sort),
       );
 
-      return rows.map(DocumentModel.fromMap).toList();
+      final list = rows.map(DocumentModel.fromMap).toList();
+      // The format label (Markdown vs Text) isn't a column: group in Dart.
+      if (sort == DocumentSortMode.fileType) list.sort(sort.compare);
+      return list;
     });
   }
 
@@ -209,6 +212,9 @@ class DocumentRepositoryImpl implements DocumentRepository {
         return 'size_bytes DESC';
       case DocumentSortMode.smallestFirst:
         return 'size_bytes ASC';
+      case DocumentSortMode.fileType:
+        // Name order; getDocuments then groups the rows by format.
+        return 'display_name COLLATE NOCASE ASC';
     }
   }
 }

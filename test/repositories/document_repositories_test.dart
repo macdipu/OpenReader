@@ -98,6 +98,7 @@ void main() {
     DocumentSortMode.oldestFirst: [c, a, b],
     DocumentSortMode.largestFirst: [a, c, b],
     DocumentSortMode.smallestFirst: [b, c, a],
+    DocumentSortMode.fileType: [a, c, b],
   };
   for (final order in orders.entries) {
     test('sorts by ${order.key.name}', () async {

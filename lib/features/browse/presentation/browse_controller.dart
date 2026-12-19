@@ -177,7 +177,7 @@ class BrowseController extends BaseController {
       if (category != null && d.category != category) return false;
       return needle.isEmpty || d.displayName.toLowerCase().contains(needle);
     }).toList();
-    list.sort(_comparator(sortMode.value));
+    list.sort(sortMode.value.compare);
     return list;
   }
 
@@ -270,17 +270,5 @@ class BrowseController extends BaseController {
   void removeDocument(String id) {
     documents.removeWhere((d) => d.id == id);
     searchResults.removeWhere((d) => d.id == id);
-  }
-
-  static int Function(DocumentModel, DocumentModel) _comparator(DocumentSortMode mode) {
-    int byName(DocumentModel a, DocumentModel b) => a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase());
-    return switch (mode) {
-      DocumentSortMode.nameAsc => byName,
-      DocumentSortMode.nameDesc => (a, b) => byName(b, a),
-      DocumentSortMode.newestFirst => (a, b) => b.modifiedAt.compareTo(a.modifiedAt),
-      DocumentSortMode.oldestFirst => (a, b) => a.modifiedAt.compareTo(b.modifiedAt),
-      DocumentSortMode.largestFirst => (a, b) => b.sizeBytes.compareTo(a.sizeBytes),
-      DocumentSortMode.smallestFirst => (a, b) => a.sizeBytes.compareTo(b.sizeBytes),
-    };
   }
 }

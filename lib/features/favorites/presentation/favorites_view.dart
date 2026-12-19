@@ -8,6 +8,7 @@ import '../../../core/presentation/utils/file_size_formatter.dart';
 import '../../../core/presentation/utils/relative_time_formatter.dart';
 import '../../../core/presentation/utils/state_status.dart';
 import '../../../core/presentation/widgets/document/document_list_tile.dart';
+import '../../../core/presentation/widgets/document/document_sort_chip.dart';
 import '../../../core/presentation/widgets/empty/common_empty_view.dart';
 import '../../../core/presentation/widgets/loading_view/loading_view.dart';
 import '../../../core/presentation/widgets/show_dialog/confirm_dialog.dart';
@@ -89,6 +90,19 @@ class _FavoritesTab extends StatelessWidget {
               counts: controller.categoryCounts,
               onSelected: controller.selectCategory,
             )),
+        Obx(() => controller.favorites.isEmpty
+            ? const SizedBox.shrink()
+            : Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: DocumentSortChip(
+                    mode: controller.sortMode.value,
+                    defaultLabel: FavoritesController.recentlyFavoritedLabel,
+                    onSelected: controller.setSort,
+                  ),
+                ),
+              )),
         Expanded(
           child: Obx(() {
             if (controller.status.value.isLoading) return const LoadingView();

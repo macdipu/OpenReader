@@ -21,6 +21,13 @@ class FavoritesController extends BaseController with GetSingleTickerProviderSta
   final searchQuery = ''.obs;
   final selectedCategory = Rxn<DocumentCategory>();
 
+  /// BRD 9.8 "Sort favorites". Null keeps the saved order, most recently
+  /// favorited first (the order before sorting existed).
+  final sortMode = Rxn<DocumentSortMode>();
+
+  /// The label of the saved order in the sort menu.
+  static const recentlyFavoritedLabel = 'Recently favorited';
+
   static const favoritesTab = 0;
   static const historyTab = 1;
 
@@ -45,12 +52,17 @@ class FavoritesController extends BaseController with GetSingleTickerProviderSta
   List<DocumentModel> get filtered {
     final query = searchQuery.value.trim().toLowerCase();
     final category = selectedCategory.value;
-    return favorites.where((d) {
+    final sort = sortMode.value;
+    final list = favorites.where((d) {
       final matchesQuery = query.isEmpty || d.displayName.toLowerCase().contains(query);
       final matchesCategory = category == null || d.category == category;
       return matchesQuery && matchesCategory;
     }).toList();
+    if (sort != null) list.sort(sort.compare);
+    return list;
   }
+
+  void setSort(DocumentSortMode? mode) => sortMode.value = mode;
 
   /// Per-format counts among the current favorites (DESIGN_SPEC #06 filter chips).
   Map<DocumentCategory, int> get categoryCounts {

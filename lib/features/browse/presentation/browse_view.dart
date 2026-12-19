@@ -8,6 +8,7 @@ import '../../../core/presentation/theme/theme_extensions.dart';
 import '../../../core/presentation/utils/file_size_formatter.dart';
 import '../../../core/presentation/utils/state_status.dart';
 import '../../../core/presentation/widgets/document/document_list_tile.dart';
+import '../../../core/presentation/widgets/document/document_sort_chip.dart';
 import '../../../core/presentation/widgets/loading_view/loading_view.dart';
 import '../../file_information/presentation/file_information_view.dart';
 import 'package:path/path.dart' as p;
@@ -66,7 +67,10 @@ class BrowseView extends GetView<BrowseController> {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Align(
                       alignment: Alignment.centerLeft,
-                      child: _SortChip(mode: controller.sortMode.value, onSelected: controller.setSort),
+                      child: DocumentSortChip(
+                        mode: controller.sortMode.value,
+                        onSelected: (mode) => controller.setSort(mode ?? DocumentSortMode.nameAsc),
+                      ),
                     ),
                   ),
                 ],
@@ -442,42 +446,6 @@ class _Pill extends StatelessWidget {
         ),
       ),
     ));
-  }
-}
-
-/// Visible "current sort" chip (DESIGN_SPEC #10 "Sort/view sub-bar") that
-/// opens the same sort menu previously hidden behind an app-bar icon.
-class _SortChip extends StatelessWidget {
-  final DocumentSortMode mode;
-  final ValueChanged<DocumentSortMode> onSelected;
-
-  const _SortChip({required this.mode, required this.onSelected});
-
-  @override
-  Widget build(BuildContext context) {
-    return PopupMenuButton<DocumentSortMode>(
-      onSelected: onSelected,
-      itemBuilder: (context) =>
-          DocumentSortMode.values.map((m) => PopupMenuItem(value: m, child: Text(m.label))).toList(),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: context.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: context.outlineVariant),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.swap_vert_rounded, size: 16, color: context.onSurfaceVariant),
-            const SizedBox(width: 6),
-            Text(mode.label, style: context.labelMedium?.copyWith(color: context.onSurface)),
-            const SizedBox(width: 4),
-            Icon(Icons.expand_more_rounded, size: 16, color: context.onSurfaceVariant),
-          ],
-        ),
-      ),
-    );
   }
 }
 
