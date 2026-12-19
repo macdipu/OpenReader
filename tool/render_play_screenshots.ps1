@@ -5,7 +5,7 @@ $repo = Resolve-Path (Join-Path $PSScriptRoot '..')
 $html = (Join-Path $repo 'tool/play_screenshots.html') -replace '\\', '/'
 $out = Join-Path $repo 'fastlane/metadata/android/en-US/images/phoneScreenshots'
 New-Item -ItemType Directory -Force $out | Out-Null
-$names = '01_home', '02_pdf', '03_word', '04_excel', '05_markdown', '06_split', '07_files', '08_dark'
+$names = '01_home', '02_open_with', '03_pdf', '04_word', '05_excel', '06_markdown', '07_files', '08_dark'
 
 $edge = (Get-Command msedge -ErrorAction SilentlyContinue).Source
 if (-not $edge) { $edge = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe' }

@@ -1,1 +1,1 @@
-Document viewer: PDF, Word, Excel, PowerPoint, Markdown & text reader
+Document reader for any attachment: PDF, Word DOCX, Excel XLSX & PowerPoint

@@ -1,23 +1,30 @@
-OpenReader is a free document viewer and PDF reader for Android. Open PDF, Word (DOCX), Excel (XLSX, CSV), PowerPoint (PPTX), Markdown (MD) and text files in one fast app. No account, no sign-up, and it works without an internet connection.
+OpenReader is a free document reader for Android: a PDF reader, Word DOCX viewer, Excel XLSX viewer and PowerPoint PPTX viewer in one fast app. Open any attachment or file on your phone, including Markdown, CSV and text files. No account, no sign-up, no ads, and it works offline.
+
+OPEN ANY ATTACHMENT
+Got a document in an email, a chat or a download you can't open? Tap it, choose Open with or Share, then OpenReader. It opens attachments from email apps, chat and messaging apps, cloud drives and file managers, even when the sending app doesn't say what kind of file it is.
 
 ONE READER FOR EVERY DOCUMENT
-- PDF reader: smooth scrolling, page thumbnails, zoom, search and jump to page. Password-protected PDFs are supported.
-- Word document viewer (DOCX): headings, lists, tables, images and links keep their layout.
+- PDF reader: smooth scrolling, page thumbnails, zoom, search, table of contents and jump to page. Opens password-protected PDFs, and can read the text of scanned PDF pages on your device.
+- Word document viewer (DOCX): headings, lists, tables, images, footnotes and links keep their layout. Read in page view or as one continuous document.
 - Excel and spreadsheet viewer (XLSX, XLSM, CSV, TSV): switch between sheets, tap a cell to see its value and formula, search the whole workbook, select and copy cells.
-- PowerPoint viewer (PPTX): read slides with their text, tables and pictures.
-- Markdown reader (MD): a clean rendered preview with tables, task lists and code blocks you can copy, plus a source view and a side-by-side split view.
-- Text file reader (TXT, logs): line numbers, adjustable text size and search.
+- PowerPoint viewer (PPTX): read slides with their text, tables, pictures and links.
+- Markdown reader (MD): a clean preview with tables, task lists and code blocks you can copy, plus a source view and a side-by-side split view.
+- Text file reader (TXT, logs): line numbers, adjustable text size, search and tappable links.
 
 FIND AND ORGANIZE YOUR FILES
-- Browse any folder and filter by format: PDF, Word, Excel, PowerPoint, CSV, Markdown or text.
-- Search across file names and the text of documents you have opened.
-- Recents and Favorites to pick up where you left off.
-- Open documents from your file manager, email or chat apps with Open With, and share or check file details.
+- A file manager for documents: browse any folder and filter by PDF, Word, Excel, PowerPoint, CSV, Markdown or text.
+- Search file names and the text of documents you have opened.
+- Recents and Favorites, sorted by name, date, size or file type, to pick up where you left off.
+- Contents and links take you straight to a chapter, heading, sheet or slide.
+- Share a document or save a copy, and see file details such as page count, title and author.
 
 COMFORTABLE READING
 - Night mode and a dark theme for reading late.
 - Adjustable text size, full screen reading and a distraction-free layout.
 - Works on phones, tablets and foldables.
+
+PRIVATE AND OFFLINE
+Your documents are opened on your device and are never uploaded. OpenReader works without an internet connection.
 
 FREE AND OPEN SOURCE
 OpenReader is free and open source. Also available for Windows, macOS and Linux, so your documents look the same on every device.
