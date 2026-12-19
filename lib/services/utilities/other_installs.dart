@@ -146,7 +146,7 @@ class OtherInstalls {
     ]);
     if (result.exitCode != 0) return const [];
     final entries = parseWindowsUninstallJson('${result.stdout}');
-    final currentDir = p.dirname(_currentExecutable);
+    final currentDir = p.windows.dirname(_currentExecutable);
     return [
       for (final entry in windowsRemovable(entries, currentDir: currentDir, uninstallerName: _uninstallerName))
         OtherInstall(
@@ -203,7 +203,8 @@ class OtherInstalls {
     ];
   }
 
-  static String _normalizeDir(String path) => p.normalize(path).replaceAll(RegExp(r'[\\/]+$'), '').toLowerCase();
+  // Registry paths are Windows paths on every host, so CI on Linux sees what Windows does.
+  static String _normalizeDir(String path) => p.windows.normalize(path).replaceAll(RegExp(r'[\\/]+$'), '').toLowerCase();
 
   /// The entries that are another OpenReader install and can be removed silently: named OpenReader
   /// or OpenDocs, and identified as ours (the installer's AppId, our publisher, or our folder name);
@@ -223,14 +224,14 @@ class OtherInstalls {
       if (!RegExp(r'^(openreader|opendocs)\b', caseSensitive: false).hasMatch(entry.name)) continue;
       final identified = entry.key.toUpperCase().contains(windowsAppId) ||
           ours.hasMatch(entry.publisher.trim()) ||
-          ours.hasMatch(p.basename(_normalizeDir(entry.location)));
+          ours.hasMatch(p.windows.basename(_normalizeDir(entry.location)));
       if (!identified) continue;
       final command = parseUninstallCommand(entry.uninstall);
       if (command == null) continue;
-      if (!innoName.hasMatch(p.basename(command.executable))) continue;
+      if (!innoName.hasMatch(p.windows.basename(command.executable))) continue;
       if (!fileExists(command.executable)) continue;
       // The install being updated is the one this process runs from.
-      if (_normalizeDir(entry.location) == current || _normalizeDir(p.dirname(command.executable)) == current) {
+      if (_normalizeDir(entry.location) == current || _normalizeDir(p.windows.dirname(command.executable)) == current) {
         continue;
       }
       out.add(entry);
