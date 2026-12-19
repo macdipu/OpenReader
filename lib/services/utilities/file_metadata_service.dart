@@ -6,12 +6,13 @@ import '../../core/domain/models/document_category.dart';
 /// (BRD 9.16, ODF-010). Re-stats the file rather than trusting the indexed
 /// `DocumentModel`, which may be stale since the last scan.
 ///
-/// Deliberately does not include a created date or reader-derived counts
-/// (page/sheet/slide count): Android's [FileStat.changed] is inode-change
-/// time, not creation time, and counts need a reader's own parser, which
-/// doesn't exist yet. BRD 9.16 lists "Metadata unavailable" as an accepted
-/// corner case, so the File Information screen shows those as explicitly
-/// not available rather than a wrong or fabricated value.
+/// Deliberately does not include a created date: Dart's [FileStat] has no
+/// birth time, and [FileStat.changed] is inode-change time (not creation
+/// time) on Android/Linux, so labelling it "created" would be wrong. BRD 9.16
+/// lists "Metadata unavailable" as an accepted corner case, so the row is
+/// left out rather than filled with a wrong value. Page/sheet/slide counts
+/// and title/author are read separately and lazily by
+/// `DocumentPropertiesService`, so this stat stays fast.
 class FileMetadata {
   final String path;
   final String extension;

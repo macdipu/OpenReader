@@ -166,8 +166,12 @@ class FileInformationSheet extends GetView<FileInformationController> {
                         _AttributeRow(label: 'Format', value: document.formatLabel),
                         _AttributeRow(label: 'Physical Size', value: formatFileSize(metadata.sizeBytes)),
                         _AttributeRow(label: 'Last Modified', value: formatDocumentDate(metadata.modifiedAt)),
-                        // UX-23/24: the access OpenReader really has; the former
-                        // "Created" and page-count rows were never populated.
+                        // BRD 9.16: read in the background after the sheet
+                        // opens; a value the file doesn't hold is left out
+                        // ("Metadata unavailable"), never guessed.
+                        ..._documentPropertyRows(controller),
+                        // UX-23/24: the access OpenReader really has. There is
+                        // no "Created" row: Dart reports no file birth time.
                         _AttributeRow(
                           label: 'Access',
                           value: PlatformInfo.isAndroid
@@ -198,6 +202,23 @@ class FileInformationSheet extends GetView<FileInformationController> {
       ),
     );
   }
+}
+
+/// Rows for the document's own properties; read inside the enclosing [Obx],
+/// so they appear when the background read finishes.
+List<Widget> _documentPropertyRows(FileInformationController controller) {
+  if (controller.propertiesLoading.value) {
+    return const [_AttributeRow(label: 'Document Details', value: 'Reading…')];
+  }
+  final properties = controller.properties.value;
+  if (properties == null) return const [];
+  return [
+    if (properties.pageCount case final pages?) _AttributeRow(label: 'Pages', value: '$pages'),
+    if (properties.sheetCount case final sheets?) _AttributeRow(label: 'Sheets', value: '$sheets'),
+    if (properties.slideCount case final slides?) _AttributeRow(label: 'Slides', value: '$slides'),
+    if (properties.title case final title?) _AttributeRow(label: 'Title', value: title),
+    if (properties.author case final author?) _AttributeRow(label: 'Author', value: author),
+  ];
 }
 
 class _AttributeCard extends StatelessWidget {

@@ -69,10 +69,12 @@ dependencies:
   wakelock_plus: ^1.8.0
   dynamic_color: ^2.1.0
   printing: ^5.15.1
+  # Already resolved through universal_document_viewer; direct because File
+  # Information reads OOXML core properties and sheet/slide counts from the
+  # ZIP (BRD 9.16). Tests also build DOCX/XLSX ZIP fixtures with it.
+  archive: ^4.5.0
 
 dev_dependencies:
-  # Tests build DOCX/XLSX ZIP fixtures.
-  archive: ^4.5.0
   flutter_test:
     sdk: flutter
 

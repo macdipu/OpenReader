@@ -27,6 +27,7 @@ import 'package:openreader/core/presentation/widgets/empty/common_empty_view.dar
 import 'package:openreader/core/presentation/widgets/snackbar/custom_snackbar.dart';
 import 'package:openreader/features/search/presentation/search_controller.dart';
 import 'package:openreader/features/search/presentation/search_view.dart';
+import 'package:openreader/services/utilities/document_properties_service.dart';
 import 'package:openreader/services/utilities/file_metadata_service.dart';
 
 import '../helpers/test_get_app.dart';
@@ -65,6 +66,14 @@ class FixtureDocuments implements DocumentRepository {
   }) async => Right([sample]);
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class FixtureProperties implements DocumentPropertiesService {
+  final DocumentProperties result;
+  FixtureProperties([this.result = DocumentProperties.empty]);
+
+  @override
+  Future<DocumentProperties> read({required String path, required DocumentCategory category}) async => result;
 }
 
 class FixtureMetadata implements FileMetadataService {
@@ -108,6 +117,7 @@ void main() {
           FileInformationController(
             document: sample,
             metadataService: FixtureMetadata(),
+            propertiesService: FixtureProperties(),
           ),
         );
         await tester.pumpWidget(
@@ -124,6 +134,39 @@ void main() {
           findsOneWidget,
         );
         expect(find.textContaining('network'), findsNothing);
+        // No document properties read: no empty rows for them.
+        expect(find.text('Pages'), findsNothing);
+        expect(find.text('Author'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'File Information: shows page count, title and author when the file has them (BRD 9.16)',
+      (tester) async {
+        tester.view.physicalSize = const Size(800, 2400);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        Get.put(
+          FileInformationController(
+            document: sample,
+            metadataService: FixtureMetadata(),
+            propertiesService: FixtureProperties(
+              const DocumentProperties(pageCount: 42, title: 'Annual Report', author: 'Ada Lovelace'),
+            ),
+          ),
+        );
+        await tester.pumpWidget(
+          const TestGetApp(home: Scaffold(body: FileInformationSheet())),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Pages'), findsOneWidget);
+        expect(find.text('42'), findsOneWidget);
+        expect(find.text('Annual Report'), findsOneWidget);
+        expect(find.text('Ada Lovelace'), findsOneWidget);
+        expect(find.text('Sheets'), findsNothing);
+        expect(find.text('Slides'), findsNothing);
+        expect(find.text('Reading…'), findsNothing);
       },
     );
 
