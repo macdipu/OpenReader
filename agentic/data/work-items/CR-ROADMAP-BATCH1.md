@@ -1,6 +1,6 @@
 # CR-ROADMAP-BATCH1: decision-free roadmap items
 
-Status: DONE locally (2026-12-19), merged to `main`, not pushed. Kit row-counter fix waits for the next Kit publish (owner approval).
+Status: DONE (2026-12-19), merged to `main` and pushed. Kit row-counter fix released in Kit 0.5.1 (published 2026-12-19 with owner approval); app moved to `^0.5.1`.
 Request: user, 2026-12-18, "add these to road map" then "start developing", after the gap review in CR-READER-ROADMAP (G1-G8).
 Scope rule: only items that need no product decision (no ⚖) and no Kit publish. ⚖ items stay in the roadmap until the owner decides.
 

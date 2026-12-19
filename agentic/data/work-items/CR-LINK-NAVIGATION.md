@@ -1,8 +1,8 @@
 # CR-LINK-NAVIGATION: bookmarks, hyperlinks and contents navigation in every reader
 
-Status: IN_PROGRESS (started 2026-12-18)
+Status: DONE (2026-12-19). Released in Kit 0.5.1 on pub.dev (owner approved the publish); OpenReader moved to `^0.5.1`. Open: regenerate the hand-added `FPDFDest_GetLocationInPage` binding with ffigen (needs LLVM).
 Owner of change: universal_document_viewer (Kit). All link handling lives in the Kit; OpenReader only consumes it.
-Kit branch: `fix/link-navigation` (local, unpublished). Base: Kit 0.5.0.
+Kit branch: `fix/link-navigation`, merged to Kit `main` and released as 0.5.1 (tag `v0.5.1`). Base: Kit 0.5.0.
 
 ## Request
 User, 2026-12-18: "check all document bookmarks, hyperlinks, other things work as expected or not", then "fix all", using multiple agents.

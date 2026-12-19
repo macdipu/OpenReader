@@ -973,10 +973,10 @@ packages:
     dependency: "direct main"
     description:
       name: universal_document_viewer
-      sha256: "11d7ad5526ae82c987353bc5e506cff526af1deab34e2d34e880585497e00147"
+      sha256: "69d7cc9bedb6e7769ea786fdf58859b10b01f5a147496a9df628ed243aa8a88d"
       url: "https://pub.dev"
     source: hosted
-    version: "0.5.0"
+    version: "0.5.1"
   universal_io:
     dependency: transitive
     description:
