@@ -53,7 +53,7 @@ There is **no iOS / iPadOS build**. The macOS and Linux packages are produced by
 
 Every download is on the [**GitHub Releases** page](https://github.com/macdipu/OpenReader/releases). The newest release is always at <https://github.com/macdipu/OpenReader/releases/latest>. Asset names are fixed by [`.github/workflows/release.yml`](.github/workflows/release.yml); `<tag>` is the release tag (for example `v1.0.11`), `<version>` and `<build>` are the app version and build number.
 
-> **What is published today.** The newest release, **v1.0.25**, contains every asset described below: the Android APKs and AAB, the Windows `setup.exe` and `.zip`, the macOS `.dmg`, the Linux `.deb`, `.rpm`, AppImage and `.tar.gz`, and `SHA256SUMS`.
+> **What is published today.** The newest release, **v1.0.26**, contains every asset described below: the Android APKs and AAB, the Windows `setup.exe` and `.zip`, the macOS `.dmg`, the Linux `.deb`, `.rpm`, AppImage and `.tar.gz`, and `SHA256SUMS`.
 >
 > **One-line install:**
 >

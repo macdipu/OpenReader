@@ -1,0 +1,7 @@
+What's new in 1.0.26
+• Links, bookmarks and contents entries now go to the right place in PDF, Word, Excel, PowerPoint, Markdown and text files
+• Web and e-mail addresses in text files can be tapped
+• File information shows the page, sheet or slide count, and the title and author
+• Sort files by type, and sort Favorites
+• In find, Shift+Enter goes to the previous match
+• The spreadsheet row counter is no longer one row short
